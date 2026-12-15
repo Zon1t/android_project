@@ -13,6 +13,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".debug.NfcTestActivity"
+            android:exported="true"
+            android:label="@string/nfc_test_label"
+            android:taskAffinity="com.example.minigames.debug.nfc">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

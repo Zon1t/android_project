@@ -1,0 +1,11 @@
+<resources>
+    <string name="nfc_test_label">NFC 테스트</string>
+    <string name="nfc_test_status_ready">NFC 준비됨. 태그를 폰 뒷면에 대 보세요.</string>
+    <string name="nfc_test_status_disabled">NFC가 꺼져 있습니다.</string>
+    <string name="nfc_test_status_not_supported">이 폰은 NFC를 지원하지 않습니다.</string>
+    <string name="nfc_test_last_tag_empty">아직 읽은 태그가 없습니다</string>
+    <string name="nfc_test_count">인식 횟수: %1$d</string>
+    <string name="nfc_test_log_line">%1$.1f초  %2$s</string>
+    <string name="nfc_test_btn_reset">중복 필터 초기화</string>
+    <string name="nfc_test_btn_clear">기록 지우기</string>
+</resources>
