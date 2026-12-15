@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">미니게임 패키지</string>
     <string name="main_empty">게임을 준비하고 있습니다</string>
+    <string name="main_btn_players">플레이어 등록 (%1$d명)</string>
 </resources>

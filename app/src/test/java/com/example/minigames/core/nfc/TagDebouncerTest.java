@@ -38,7 +38,7 @@ public class TagDebouncerTest {
 
     @Test
     public void ignoredRead_doesNotExtendWindow() {
-        // 무시된 인식은 기준 시간을 늘리지 않는다. 태그를 계속 대고 있어도 1.5초마다 한 번은 인식된다.
+        // 무시된 인식은 기준 시간을 늘리지 않는다. 짧게 여러 번 다시 찍어도 첫 인식 후 1.5초가 지나면 다시 인식된다.
         TagDebouncer debouncer = new TagDebouncer(IGNORE_MS);
         debouncer.accept("04A1", 10_000L);
         debouncer.accept("04A1", 11_000L);

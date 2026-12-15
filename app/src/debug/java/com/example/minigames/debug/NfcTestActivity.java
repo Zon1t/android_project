@@ -21,7 +21,7 @@ import java.util.ArrayDeque;
 /**
  * NfcReader 실기기 확인용 화면. debug 빌드에만 들어간다.
  *
- * <p>확인할 것: 태그 ID가 뜨는지, 같은 태그를 대고 있어도 1.5초에 한 번만 세는지,
+ * <p>확인할 것: 태그 ID가 뜨는지, 같은 태그를 떼었다 1.5초 안에 다시 찍으면 무시하는지,
  * NFC를 끄고 돌아오면 안내 창이 뜨는지.
  */
 public class NfcTestActivity extends AppCompatActivity {
