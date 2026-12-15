@@ -3,11 +3,13 @@ package com.example.minigames.game.curling;
 /** 컬링 기준값 모음. 현장에서 던져 보고 조정한다. */
 public final class CurlingConfig {
 
+    /** 게임 목록과 랭킹 저장에 쓰는 이름. */
+    public static final String GAME_ID = "curling";
+
     /** 과녁으로 쓰는 비콘의 MAC 주소. 비콘을 바꾸면 여기를 고친다. (대문자) */
     public static final String TARGET_ADDRESS = "F0:F8:F2:04:4D:51";
 
     public static final int MIN_PLAYERS = 2;
-    public static final int MAX_PLAYERS = 10;
 
     /** 버튼을 누른 뒤 스톤을 던지고 완전히 멈출 때까지 기다리는 시간. */
     public static final long THROW_TIME_MS = 10_000;

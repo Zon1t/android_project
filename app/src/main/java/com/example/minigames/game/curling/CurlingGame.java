@@ -1,15 +1,17 @@
 package com.example.minigames.game.curling;
 
+import com.example.minigames.core.player.Player;
+
 import java.util.ArrayList;
 import java.util.List;
 
 /** 컬링 한 판의 진행. 등록한 순서대로 한 번씩 던지고 한 바퀴가 끝나면 게임이 끝난다. */
 final class CurlingGame {
 
-    private final List<String> players;
+    private final List<Player> players;
     private final List<CurlingRecord> records = new ArrayList<>();
 
-    CurlingGame(List<String> players) {
+    CurlingGame(List<Player> players) {
         if (players.size() < CurlingConfig.MIN_PLAYERS) {
             throw new IllegalArgumentException("참가자가 부족하다: " + players.size());
         }
@@ -21,7 +23,7 @@ final class CurlingGame {
     }
 
     /** 지금 던질 사람. */
-    String getCurrentPlayer() {
+    Player getCurrentPlayer() {
         if (isFinished()) {
             throw new IllegalStateException("이미 끝난 게임이다");
         }
