@@ -1,0 +1,19 @@
+# 빌드 결과물
+.gradle/
+build/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+captures/
+
+# 개인 환경
+local.properties
+.idea/
+*.iml
+.DS_Store
+CLAUDE.local.md
+.claude/settings.local.json
+
+# 키
+*.jks
+*.keystore
