@@ -33,6 +33,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 던지다가 폰이 돌아가도 게임이 초기화되지 않도록 화면 변경을 직접 처리한다. -->
+        <activity
+            android:name=".game.curling.CurlingActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/curling_title" />
     </application>
 
 </manifest>
