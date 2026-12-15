@@ -1,6 +1,7 @@
 package com.example.minigames;
 
 import com.example.minigames.core.ranking.ScoreOrder;
+import com.example.minigames.game.shuttlerun.ShuttleRunActivity;
 import com.example.minigames.game.curling.CurlingActivity;
 import com.example.minigames.game.curling.CurlingConfig;
 import com.example.minigames.game.mafia.MafiaActivity;
@@ -30,6 +31,7 @@ public final class GameCatalog {
     private static List<GameInfo> createGames() {
         List<GameInfo> games = new ArrayList<>();
         // 게임이 생기면 여기에 games.add(...) 한 줄씩 추가한다.
+        games.add(new GameInfo("shuttlerun", R.string.shuttlerun_title, ShuttleRunActivity.class, ScoreOrder.LOWER_IS_BETTER));
         games.add(new GameInfo(CurlingConfig.GAME_ID, R.string.curling_title, CurlingActivity.class, ScoreOrder.HIGHER_IS_BETTER));
         // 마피아는 기록을 저장하지 않으므로 ScoreOrder가 쓰이지 않는다.
         games.add(new GameInfo(MafiaConfig.GAME_ID, R.string.mafia_title, MafiaActivity.class, ScoreOrder.HIGHER_IS_BETTER));

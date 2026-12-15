@@ -48,6 +48,13 @@
             android:exported="false"
             android:label="@string/curling_title" />
 
+        <!-- 폰을 들고 뛰다가 화면이 돌아가도 기록이 초기화되지 않도록 화면 변경을 직접 처리한다. -->
+        <activity
+            android:name=".game.shuttlerun.ShuttleRunActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/shuttlerun_title" />
+
         <activity
             android:name=".game.mafia.MafiaActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
