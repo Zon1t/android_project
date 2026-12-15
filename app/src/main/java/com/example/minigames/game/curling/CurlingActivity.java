@@ -1,12 +1,12 @@
 package com.example.minigames.game.curling;
 
+import android.content.Intent;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.util.Log;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
@@ -22,8 +22,14 @@ import com.example.minigames.core.beacon.BeaconError;
 import com.example.minigames.core.beacon.BeaconScanner;
 import com.example.minigames.core.beacon.BeaconSignal;
 import com.example.minigames.core.permission.BeaconAccessGuide;
+import com.example.minigames.core.player.Player;
+import com.example.minigames.core.player.PlayerSetupActivity;
+import com.example.minigames.core.player.PlayerStore;
+import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.databinding.ActivityCurlingBinding;
-import com.google.android.material.chip.Chip;
+
+import java.util.Collections;
+import java.util.List;
 
 /**
  * 컬링 화면. 휴대폰을 스톤으로 던지고 과녁(비콘) 신호가 가장 센 사람이 이긴다.
@@ -33,7 +39,7 @@ import com.google.android.material.chip.Chip;
 public class CurlingActivity extends AppCompatActivity implements BeaconScanner.Listener {
 
     private enum Phase {
-        /** 참가자 이름을 등록하는 중 */
+        /** 참가자와 과녁을 확인하는 중 */
         SETUP,
         /** 던지기 버튼을 기다리는 중 */
         READY,
@@ -57,7 +63,8 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
     private BeaconAccessGuide guide;
     private OnBackPressedCallback quitGuard;
 
-    private final PlayerNames players = new PlayerNames();
+    /** 등록된 플레이어. 등록한 순서가 던지는 순서다. */
+    private List<Player> players = Collections.emptyList();
 
     private Phase phase = Phase.SETUP;
     private CurlingGame game;
@@ -71,8 +78,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         binding = ActivityCurlingBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
-            Insets bars = insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
@@ -80,14 +86,8 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         scanner = new BeaconScanner(this, this);
         guide = new BeaconAccessGuide(this, scanner::start);
 
-        binding.curlingBtnAddPlayer.setOnClickListener(view -> addPlayer());
-        binding.curlingInputName.setOnEditorActionListener((view, actionId, event) -> {
-            if (actionId != EditorInfo.IME_ACTION_DONE) {
-                return false;
-            }
-            addPlayer();
-            return true; // 키보드를 열어 둬서 이름을 이어서 입력할 수 있게 한다.
-        });
+        binding.curlingBtnPlayers.setOnClickListener(
+                view -> startActivity(new Intent(this, PlayerSetupActivity.class)));
         binding.curlingBtnStart.setOnClickListener(view -> startGame());
         binding.curlingBtnThrow.setOnClickListener(view -> startThrow());
         binding.curlingBtnRegister.setOnClickListener(view -> registerRecord());
@@ -110,6 +110,9 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
     @Override
     protected void onResume() {
         super.onResume();
+        if (phase == Phase.SETUP) {
+            loadPlayers(); // 플레이어 등록 화면에서 돌아왔을 수 있다.
+        }
         scanner.start();
     }
 
@@ -145,48 +148,23 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
 
     private void showSetup() {
         game = null;
-        binding.curlingTextSetupMessage.setText("");
         setPhase(Phase.SETUP);
-        showPlayers();
+        loadPlayers();
     }
 
-    private void addPlayer() {
-        PlayerNames.AddResult result =
-                players.add(String.valueOf(binding.curlingInputName.getText()));
-        switch (result) {
-            case ADDED:
-                binding.curlingInputName.setText("");
-                binding.curlingTextSetupMessage.setText("");
-                showPlayers();
-                break;
-            case EMPTY:
-                binding.curlingTextSetupMessage.setText(R.string.curling_error_name_empty);
-                break;
-            case DUPLICATE:
-                binding.curlingTextSetupMessage.setText(R.string.curling_error_name_duplicate);
-                break;
-            case FULL:
-                binding.curlingTextSetupMessage.setText(
-                        getString(R.string.curling_error_full, CurlingConfig.MAX_PLAYERS));
-                break;
+    private void loadPlayers() {
+        players = new PlayerStore(this).load().getPlayers();
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < players.size(); i++) {
+            text.append(getString(R.string.curling_player_row, i + 1, players.get(i).getName()));
+            text.append('\n');
         }
-    }
-
-    private void showPlayers() {
-        binding.curlingGroupPlayers.removeAllViews();
-        int order = 1;
-        for (String name : players.asList()) {
-            Chip chip = new Chip(this);
-            chip.setText(getString(R.string.curling_player_chip, order++, name));
-            chip.setCloseIconVisible(true);
-            chip.setCloseIconContentDescription(getString(R.string.curling_remove_player, name));
-            chip.setOnCloseIconClickListener(view -> {
-                players.remove(name);
-                showPlayers();
-            });
-            binding.curlingGroupPlayers.addView(chip);
+        boolean enough = players.size() >= CurlingConfig.MIN_PLAYERS;
+        if (!enough) {
+            text.append(getString(R.string.curling_need_players, CurlingConfig.MIN_PLAYERS));
         }
-        updateStartButton();
+        binding.curlingTextPlayers.setText(text.toString().trim());
+        binding.curlingBtnStart.setEnabled(enough);
     }
 
     /** 던지기 전에 과녁 비콘이 켜져 있는지 확인할 수 있게 한다. */
@@ -195,20 +173,16 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
                 found ? R.string.curling_target_found : R.string.curling_target_searching);
     }
 
-    private void updateStartButton() {
-        binding.curlingBtnStart.setEnabled(players.canStart());
-    }
-
     // ---------- 게임 ----------
 
     private void startGame() {
-        game = new CurlingGame(players.asList());
+        game = new CurlingGame(players);
         showTurn();
     }
 
     private void showTurn() {
         binding.curlingTextTurn.setText(getString(R.string.curling_turn,
-                game.getTurnNumber(), game.getPlayerCount(), game.getCurrentPlayer()));
+                game.getTurnNumber(), game.getPlayerCount(), game.getCurrentPlayer().getName()));
         showReady(getString(R.string.curling_ready));
     }
 
@@ -281,6 +255,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
     private void registerRecord() {
         game.register(measurement.getAverage());
         if (game.isFinished()) {
+            saveRecords();
             showResult();
         } else {
             showTurn();
@@ -296,12 +271,20 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         showReady(getString(R.string.curling_canceled));
     }
 
+    /** 한 판이 끝났을 때만 저장한다. 중간에 그만두면 기록을 남기지 않는다. */
+    private void saveRecords() {
+        RankingStore store = new RankingStore(this);
+        for (CurlingRecord record : game.getRanking()) {
+            store.addRecord(CurlingConfig.GAME_ID, record.getPlayer(), record.toScore());
+        }
+    }
+
     private void showResult() {
         StringBuilder text = new StringBuilder();
         int rank = 1;
         for (CurlingRecord record : game.getRanking()) {
             text.append(getString(R.string.curling_result_row, rank++,
-                    record.getPlayerName(), record.getAverageRssi()));
+                    record.getPlayer().getName(), record.getAverageRssi()));
             text.append('\n');
         }
         binding.curlingTextResult.setText(text.toString().trim());
