@@ -1,0 +1,18 @@
+<resources>
+    <string name="beacon_test_title">비콘 테스트</string>
+    <string name="beacon_test_scanning">스캔 중입니다. 찾은 비콘: %1$d개</string>
+    <string name="beacon_test_item">MAC %1$s\nmajor %2$d / minor %3$d\n평균 %4$.1f dBm, 최근 %5$d dBm\n단계: %6$s</string>
+    <string name="beacon_test_allow">권한 허용</string>
+    <string name="beacon_test_settings">앱 설정 열기</string>
+
+    <string name="beacon_test_very_near">매우 가까움</string>
+    <string name="beacon_test_near">가까움</string>
+    <string name="beacon_test_far">멀음</string>
+    <string name="beacon_test_no_signal">신호 없음</string>
+
+    <string name="beacon_test_error_unsupported">이 기기는 BLE를 지원하지 않습니다</string>
+    <string name="beacon_test_error_permission">비콘을 찾으려면 근처 기기와 정확한 위치 권한이 필요합니다</string>
+    <string name="beacon_test_error_bluetooth">블루투스를 켠 뒤 이 화면으로 돌아오세요</string>
+    <string name="beacon_test_error_location">위치를 켠 뒤 이 화면으로 돌아오세요</string>
+    <string name="beacon_test_error_scan">스캔을 시작하지 못했습니다. 30초 뒤 화면을 다시 열어 주세요</string>
+</resources>
