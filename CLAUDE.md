@@ -9,7 +9,7 @@ BLE 비콘과 NFC를 쓰는 오프라인 미니게임 모음 안드로이드 앱
 | --- | --- |
 | 언어 / UI | Java 17, XML 레이아웃 + ViewBinding (Kotlin, Compose 사용 안 함) |
 | SDK | minSdk 24, compileSdk / targetSdk 37 |
-| 빌드 | Gradle Kotlin DSL, 버전은 `gradle/libs.versions.toml`에서만 관리 |
+| 빌드 | Gradle 9.9.1 (Kotlin DSL), AGP 9.5.3. 라이브러리 버전은 `gradle/libs.versions.toml`에서만 관리 |
 | 패키지 | `com.example.minigames` |
 | 비콘 | iBeacon 형식, 안드로이드 기본 `BluetoothLeScanner` |
 | NFC | `NfcAdapter.enableReaderMode` |
@@ -136,33 +136,18 @@ PR 본문에 적을 것:
 
 ## 7. 초기 세팅
 
+안드로이드 프로젝트는 이미 `main`에 있다. Android Studio에서 New Project로 새로 만들지 않는다.
+
 ### A가 처음 한 번
 
-1. Android Studio에서 New Project → **Empty Views Activity**
-   - Language: Java, Minimum SDK: API 24, Build configuration: Kotlin DSL
-   - Package name: `com.example.minigames`
-   - 저장 위치: 이 레포 폴더. 비어 있지 않은 폴더라 막히면 다른 곳에 만든 뒤 내용물을 옮긴다.
-2. `app/build.gradle.kts`에서 SDK 버전과 Java 17을 1장에 맞추고 `viewBinding = true`를 켠다.
-3. 레포의 `.gitignore`가 Android Studio 기본 파일로 덮어써졌다면 `git restore .gitignore`로 되돌린다.
-4. 3장과 `docs/roles.md`에 B의 이름을 채운다.
-5. 빌드를 확인하고 `main`에 올린다.
-
-   ```powershell
-   git add .
-   git status    # local.properties, build/ 가 없는지 확인
-   git commit -m "chore: 안드로이드 프로젝트 생성"
-   git push
-   ```
-
-6. GitHub Settings에서 팀원을 Collaborators로 초대하고, `main`에 "PR 필수, 승인 1명" 브랜치 규칙을 건다.
-7. `core/beacon`과 `core/nfc`의 공개 메서드를 둘이 함께 정해 먼저 합친다. 그다음부터 각자 게임을 만든다.
+1. 3장과 `docs/roles.md`에 B의 이름을 채운다.
+2. GitHub Settings에서 B를 Collaborator로 초대하고, `main`에 "PR 필수, 승인 1명" 브랜치 규칙을 건다.
+3. `core/beacon`과 `core/nfc`의 공개 메서드를 둘이 함께 정해 먼저 합친다. 그다음부터 각자 게임을 만든다.
 
 ### 두 명 모두
 
-B는 A가 프로젝트를 `main`에 올린 뒤 시작한다.
-
 1. Android Studio 버전을 맞춘다 (기준: 2026.2.2).
-2. `git clone https://github.com/Zon1t/android_project.git` 후 Gradle Sync.
+2. `git clone https://github.com/Zon1t/android_project.git` 후 Android Studio에서 그 폴더를 Open하고 Gradle Sync를 기다린다. (A는 이미 있는 폴더를 연다)
 3. 폰에서 개발자 옵션 → USB 디버깅을 켜고 실행해 본다.
 4. 레포 최상위에 `CLAUDE.local.md`를 만든다. 개인 파일이라 커밋하지 않는다.
 
