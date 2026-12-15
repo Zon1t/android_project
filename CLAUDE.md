@@ -45,13 +45,12 @@ app/src/main/java/com/example/minigames/
 
 | 담당 | 공통 모듈 | 게임 |
 | --- | --- | --- |
-| A (Zon1t) | `core/beacon`, `core/permission` | 컬링, 자기장 배틀로얄, 폭탄 찾기 & 해제, 높이뛰기 |
+| A (Zon1t) | `core/beacon`, `core/permission` | 컬링, 마피아, 자기장 배틀로얄, 폭탄 찾기 & 해제, 높이뛰기 |
 | B (이름: ____) | `core/nfc`, `core/player`, `core/ranking`, 메인 화면 | 왕복 달리기, NFC 꼬리잡기, 정적 게임 |
-| 함께 | | 마피아 (A: 진행, TTS, 승패 판정 / B: 태그, 화면) |
 
 제작 아이템, 공통 파일 담당, 단계별 진행 순서는 [docs/roles.md](docs/roles.md)에 있다.
 
-- 마피아는 폰 한 대를 돌려 쓰는 1단계를 먼저 완성한다. 폰 간 통신은 2단계 확장이므로 1단계 코드에 넣지 않는다.
+- 마피아는 폰 한 대가 사회자를 대신하는 1단계를 먼저 완성한다. 1단계는 NFC와 비콘을 쓰지 않는다. 폰 간 통신은 2단계 확장이므로 1단계 코드에 넣지 않는다.
 - 컬링은 휴대폰을 스톤으로 던지고 비콘을 과녁에 둔다. 왕복 달리기는 휴대폰을 들고 뛰며 기둥의 NFC 태그를 찍는다.
 
 의존 규칙:
@@ -87,7 +86,7 @@ app/src/main/java/com/example/minigames/
 - `onResume`에서 reader mode를 켜고 `onPause`에서 끈다.
 - 태그 콜백은 백그라운드 스레드에서 온다. UI 변경은 `runOnUiThread`로 한다.
 - 같은 태그의 연속 인식은 짧은 시간 동안 무시한다.
-- 마피아처럼 조용해야 하는 게임은 `FLAG_READER_NO_PLATFORM_SOUNDS`를 쓴다.
+- 조용해야 하는 게임은 `FLAG_READER_NO_PLATFORM_SOUNDS`를 쓴다.
 - NFC는 화면이 켜지고 잠금이 풀린 상태에서만 읽힌다. 게임 중에는 `FLAG_KEEP_SCREEN_ON`을 쓴다.
 
 ### 권한과 시간
