@@ -24,6 +24,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 메인 화면이 생기기 전까지 컬링을 바로 여는 아이콘. -->
+        <activity-alias
+            android:name=".debug.CurlingLauncher"
+            android:exported="true"
+            android:label="@string/curling_title"
+            android:targetActivity=".game.curling.CurlingActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
     </application>
 
 </manifest>

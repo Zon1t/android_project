@@ -1,17 +1,10 @@
 package com.example.minigames.debug;
 
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
-import android.provider.Settings;
-import android.view.View;
 
 import androidx.activity.EdgeToEdge;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -22,6 +15,7 @@ import com.example.minigames.core.beacon.BeaconId;
 import com.example.minigames.core.beacon.BeaconScanner;
 import com.example.minigames.core.beacon.BeaconSignal;
 import com.example.minigames.core.beacon.Proximity;
+import com.example.minigames.core.permission.BeaconAccessGuide;
 import com.example.minigames.databinding.ActivityBeaconTestBinding;
 
 import java.util.LinkedHashMap;
@@ -32,16 +26,9 @@ public class BeaconTestActivity extends AppCompatActivity implements BeaconScann
 
     private ActivityBeaconTestBinding binding;
     private BeaconScanner scanner;
+    private BeaconAccessGuide guide;
     /** MAC 주소별 신호. 찾은 순서대로 보여준다. */
     private final Map<String, BeaconSignal> signals = new LinkedHashMap<>();
-
-    // 결과 처리 뒤 onResume이 다시 불리면서 스캔을 시작한다.
-    private final ActivityResultLauncher<String[]> permissionLauncher = registerForActivityResult(
-            new ActivityResultContracts.RequestMultiplePermissions(), result -> {
-                if (!BeaconScanner.hasPermissions(this) && !canAskAgain()) {
-                    showSettingsButton();
-                }
-            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,15 +43,17 @@ public class BeaconTestActivity extends AppCompatActivity implements BeaconScann
         });
 
         scanner = new BeaconScanner(this, this);
-        binding.beaconTestPermission.setOnClickListener(
-                view -> permissionLauncher.launch(BeaconScanner.requiredPermissions()));
+        guide = new BeaconAccessGuide(this, this::startScan);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        startScan();
+    }
+
+    private void startScan() {
         signals.clear();
-        binding.beaconTestPermission.setVisibility(View.GONE);
         showSignals();
         scanner.start();
     }
@@ -83,10 +72,8 @@ public class BeaconTestActivity extends AppCompatActivity implements BeaconScann
 
     @Override
     public void onScanError(@NonNull BeaconError error) {
-        binding.beaconTestStatus.setText(errorText(error));
-        if (error == BeaconError.PERMISSION_DENIED) {
-            binding.beaconTestPermission.setVisibility(View.VISIBLE);
-        }
+        binding.beaconTestStatus.setText(getString(R.string.beacon_test_error, error.name()));
+        guide.show(error);
     }
 
     private void showSignals() {
@@ -104,23 +91,6 @@ public class BeaconTestActivity extends AppCompatActivity implements BeaconScann
         binding.beaconTestList.setText(text);
     }
 
-    private boolean canAskAgain() {
-        for (String permission : BeaconScanner.requiredPermissions()) {
-            if (ActivityCompat.shouldShowRequestPermissionRationale(this, permission)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** 다시 물을 수 없게 거부된 경우, 앱 설정에서 직접 허용하게 한다. */
-    private void showSettingsButton() {
-        binding.beaconTestPermission.setText(R.string.beacon_test_settings);
-        binding.beaconTestPermission.setOnClickListener(view -> startActivity(
-                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.fromParts("package", getPackageName(), null))));
-    }
-
     private static int proximityText(Proximity proximity) {
         switch (proximity) {
             case VERY_NEAR:
@@ -131,21 +101,6 @@ public class BeaconTestActivity extends AppCompatActivity implements BeaconScann
                 return R.string.beacon_test_far;
             default:
                 return R.string.beacon_test_no_signal;
-        }
-    }
-
-    private static int errorText(BeaconError error) {
-        switch (error) {
-            case UNSUPPORTED:
-                return R.string.beacon_test_error_unsupported;
-            case PERMISSION_DENIED:
-                return R.string.beacon_test_error_permission;
-            case BLUETOOTH_OFF:
-                return R.string.beacon_test_error_bluetooth;
-            case LOCATION_OFF:
-                return R.string.beacon_test_error_location;
-            default:
-                return R.string.beacon_test_error_scan;
         }
     }
 }

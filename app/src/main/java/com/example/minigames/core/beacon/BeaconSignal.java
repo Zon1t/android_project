@@ -28,7 +28,7 @@ public final class BeaconSignal {
         return id;
     }
 
-    /** 마지막으로 받은 원본 값. 측정과 디버깅용이며 게임 판정에는 쓰지 않는다. */
+    /** 마지막으로 받은 원본 값. 값 하나로 판정하지 말고, 여러 개를 모아 평균을 낼 때만 쓴다. */
     public int getLastRssi() {
         return lastRssi;
     }

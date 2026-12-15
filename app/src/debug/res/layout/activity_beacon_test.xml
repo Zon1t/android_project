@@ -14,14 +14,6 @@
         android:padding="16dp"
         android:textAppearance="?attr/textAppearanceTitleMedium" />
 
-    <Button
-        android:id="@+id/beacon_test_permission"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:text="@string/beacon_test_allow"
-        android:visibility="gone" />
-
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
