@@ -1,5 +1,8 @@
 package com.example.minigames;
 
+import com.example.minigames.core.ranking.ScoreOrder;
+import com.example.minigames.game.shuttlerun.ShuttleRunActivity;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -24,6 +27,7 @@ public final class GameCatalog {
     private static List<GameInfo> createGames() {
         List<GameInfo> games = new ArrayList<>();
         // 게임이 생기면 여기에 games.add(...) 한 줄씩 추가한다.
+        games.add(new GameInfo("shuttlerun", R.string.shuttlerun_title, ShuttleRunActivity.class, ScoreOrder.LOWER_IS_BETTER));
         return Collections.unmodifiableList(games);
     }
 

@@ -1,0 +1,29 @@
+<resources>
+    <string name="shuttlerun_title">왕복 달리기</string>
+    <string name="shuttlerun_rule">출발 기둥 태그를 찍으면 시간이 시작됩니다. 반대 기둥과 출발 기둥을 번갈아 찍어 총 %1$d번 찍으면 끝납니다.</string>
+
+    <string name="shuttlerun_player_label">달릴 사람</string>
+    <string name="shuttlerun_ready">출발 기둥에 폰 뒷면을 대면 시작합니다.</string>
+    <string name="shuttlerun_no_players">먼저 플레이어를 등록해 주세요.</string>
+    <string name="shuttlerun_btn_register_players">플레이어 등록하기</string>
+
+    <string name="shuttlerun_running_player">%1$s 달리는 중</string>
+    <string name="shuttlerun_time">%1$s초</string>
+    <string name="shuttlerun_count">%1$d / %2$d</string>
+    <string name="shuttlerun_next_other">반대 기둥으로!</string>
+    <string name="shuttlerun_next_start">출발 기둥으로!</string>
+    <string name="shuttlerun_warn_same_pole">방금 찍은 기둥입니다. 반대편으로 가세요.</string>
+    <string name="shuttlerun_warn_unknown_tag">이 게임의 기둥 태그가 아닙니다.</string>
+
+    <string name="shuttlerun_result">%1$s 기록</string>
+    <string name="shuttlerun_new_best">개인 최고 기록!</string>
+    <string name="shuttlerun_prev_best">개인 최고 기록: %1$s초</string>
+    <string name="shuttlerun_leaderboard_title">랭킹</string>
+    <string name="shuttlerun_leaderboard_row">%1$d. %2$s  %3$s초</string>
+    <string name="shuttlerun_btn_next">다음 사람</string>
+    <string name="shuttlerun_btn_main">메인으로</string>
+
+    <string name="shuttlerun_quit_message">지금 기록은 저장되지 않습니다. 그만할까요?</string>
+    <string name="shuttlerun_quit">그만하기</string>
+    <string name="shuttlerun_quit_cancel">계속 달리기</string>
+</resources>
