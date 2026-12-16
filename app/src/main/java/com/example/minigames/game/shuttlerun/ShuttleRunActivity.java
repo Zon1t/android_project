@@ -18,12 +18,15 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.minigames.OverallResultActivity;
 import com.example.minigames.R;
+import com.example.minigames.core.help.GameHelp;
 import com.example.minigames.core.nfc.NfcReader;
 import com.example.minigames.core.nfc.NfcStatus;
 import com.example.minigames.core.player.Player;
 import com.example.minigames.core.player.PlayerSetupActivity;
 import com.example.minigames.core.player.PlayerStore;
+import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
+import com.example.minigames.core.ranking.ReplayConfirm;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
 import com.example.minigames.databinding.ActivityShuttlerunBinding;
@@ -41,16 +44,22 @@ public class ShuttleRunActivity extends AppCompatActivity {
 
     private enum Phase { READY, RUNNING, RESULT }
 
+    private static final int NO_PLAYER = -1;
     private static final int BEEP_VOLUME = 100;
     private static final int BEEP_MS = 600;
 
     private ActivityShuttlerunBinding binding;
     private NfcReader reader;
     private RankingStore rankingStore;
-    // 이 게임 화면에 들어온 시각. "라운드 전체 취소"는 이 뒤에 세운 기록을 지운다.
-    private long roundStartedAt;
+    // 이번 라운드. 이 화면에 들어올 때 시작한다. 기록을 저장하고, "라운드 전체 취소"로 되돌린다.
+    private GameRound round;
     // 그만두기 창. 떠 있는 동안에는 태그를 받지 않아서, 창을 띄운 채 마지막 태그를 찍어도 기록되지 않는다.
     private AlertDialog quitDialog;
+    // 게임 방법 창. 떠 있는 동안 태그를 찍어도 달리기가 시작되지 않게 한다.
+    private AlertDialog helpDialog;
+    // 이미 한 사람에게 다시 할지 묻는 창과, 다시 하겠다고 한 사람의 번호.
+    private AlertDialog replayDialog;
+    private int replayPlayerId = NO_PLAYER;
     private OnBackPressedCallback quitGuard;
 
     private final List<Player> players = new ArrayList<>();
@@ -81,10 +90,11 @@ public class ShuttleRunActivity extends AppCompatActivity {
 
         reader = new NfcReader(this, this::onTag);
         rankingStore = new RankingStore(this);
-        roundStartedAt = System.currentTimeMillis();
+        round = new GameRound(rankingStore, ShuttleRunConfig.GAME_ID);
 
         binding.shuttlerunTextRule.setText(
                 getString(R.string.shuttlerun_rule, ShuttleRunConfig.TOTAL_TAPS));
+        binding.shuttlerunBtnHelp.setOnClickListener(v -> showHelp());
         binding.shuttlerunBtnRegisterPlayers.setOnClickListener(
                 v -> startActivity(new Intent(this, PlayerSetupActivity.class)));
         binding.shuttlerunBtnNext.setOnClickListener(v -> nextRunner());
@@ -134,8 +144,8 @@ public class ShuttleRunActivity extends AppCompatActivity {
 
     // NfcReader가 UI 스레드에서 불러준다.
     private void onTag(String tagId) {
-        if (isQuitDialogShowing()) {
-            return; // 그만두기 창이 떠 있는 동안 찍은 태그는 세지 않는다.
+        if (isShowing(quitDialog) || isShowing(helpDialog) || isShowing(replayDialog)) {
+            return; // 창이 떠 있는 동안 찍은 태그는 세지 않는다.
         }
         long now = SystemClock.elapsedRealtime();
         if (phase == Phase.READY) {
@@ -143,6 +153,17 @@ public class ShuttleRunActivity extends AppCompatActivity {
             if (selected == null) {
                 return; // 플레이어가 없으면 시작하지 않는다.
             }
+            if (selected.getId() != replayPlayerId
+                    && rankingStore.load(ShuttleRunConfig.GAME_ID).hasRecord(selected.getId())) {
+                // 이미 기록이 있는 사람이면 다시 할지 먼저 묻는다. 시간은 다시 찍을 때 시작한다.
+                replayDialog = ReplayConfirm.show(this, selected.getName(), () -> {
+                    replayPlayerId = selected.getId();
+                    reader.resetDuplicateFilter();
+                    binding.shuttlerunTextReady.setText(R.string.shuttlerun_ready_again);
+                });
+                return;
+            }
+            replayPlayerId = NO_PLAYER;
             runner = selected;
             judge = new ShuttleRunJudge();
             judge.onTag(tagId, now);
@@ -172,6 +193,11 @@ public class ShuttleRunActivity extends AppCompatActivity {
     }
 
     // ---------- 준비 ----------
+
+    private void showHelp() {
+        helpDialog = GameHelp.show(this, R.string.shuttlerun_title, getString(R.string.shuttlerun_help,
+                ShuttleRunConfig.TOTAL_TAPS));
+    }
 
     private void loadPlayers() {
         int keep = binding.shuttlerunSpinnerPlayer.getSelectedItemPosition();
@@ -234,10 +260,10 @@ public class ShuttleRunActivity extends AppCompatActivity {
         long elapsed = judge.getElapsedMs(SystemClock.elapsedRealtime());
         beep();
 
-        // 저장하기 전에 이전 최고 기록을 읽어 둬야 "새 기록"인지 알 수 있다.
+        // 저장하면 이전 기록이 사라지므로 먼저 읽어 둔다.
         ScoreRecord prevBest = rankingStore.load(ShuttleRunConfig.GAME_ID)
                 .getPersonalBest(runner.getId(), ScoreOrder.LOWER_IS_BETTER);
-        rankingStore.addRecord(ShuttleRunConfig.GAME_ID, runner, elapsed);
+        round.record(runner, elapsed);
 
         binding.shuttlerunTextResultPlayer.setText(
                 getString(R.string.shuttlerun_result, runner.getName()));
@@ -271,7 +297,7 @@ public class ShuttleRunActivity extends AppCompatActivity {
         binding.shuttlerunTextLeaderboard.setText(text.toString());
     }
 
-    // 지금까지만 기록하고 멈추거나, 이번 라운드(이 화면에 들어온 뒤)의 기록을 모두 지운다.
+    // 지금까지만 기록하고 멈추거나, 이번 라운드(이 화면에 들어온 뒤)의 기록을 모두 취소한다.
     private void confirmQuit() {
         quitDialog = new AlertDialog.Builder(this)
                 .setMessage(R.string.shuttlerun_quit_message)
@@ -280,7 +306,7 @@ public class ShuttleRunActivity extends AppCompatActivity {
                     loadPlayers();
                 })
                 .setNeutralButton(R.string.shuttlerun_quit_round, (dialog, which) -> {
-                    rankingStore.removeRecordsSince(ShuttleRunConfig.GAME_ID, roundStartedAt);
+                    round.cancel();
                     setPhase(Phase.READY);
                     loadPlayers();
                 })
@@ -288,8 +314,8 @@ public class ShuttleRunActivity extends AppCompatActivity {
                 .show();
     }
 
-    private boolean isQuitDialogShowing() {
-        return quitDialog != null && quitDialog.isShowing();
+    private static boolean isShowing(AlertDialog dialog) {
+        return dialog != null && dialog.isShowing();
     }
 
     // ---------- 공통 ----------
@@ -297,6 +323,7 @@ public class ShuttleRunActivity extends AppCompatActivity {
     private void setPhase(Phase next) {
         phase = next;
         show(binding.shuttlerunLayoutReady, next == Phase.READY);
+        show(binding.shuttlerunBtnHelp, next == Phase.READY);
         show(binding.shuttlerunLayoutRunning, next == Phase.RUNNING);
         show(binding.shuttlerunLayoutResult, next == Phase.RESULT);
         quitGuard.setEnabled(next == Phase.RUNNING);

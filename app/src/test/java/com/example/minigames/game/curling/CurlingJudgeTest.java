@@ -25,6 +25,15 @@ public class CurlingJudgeTest {
     }
 
     @Test
+    public void 신호가_셀수록_100점에_가깝고_범위를_넘지_않는다() {
+        assertEquals(100, CurlingJudge.toPoints(CurlingConfig.FULL_POINT_RSSI), 0.01);
+        assertEquals(0, CurlingJudge.toPoints(CurlingConfig.ZERO_POINT_RSSI), 0.01);
+        assertEquals(50, CurlingJudge.toPoints(-67.5), 0.01);
+        assertEquals(100, CurlingJudge.toPoints(-10), 0.01);
+        assertEquals(0, CurlingJudge.toPoints(-120), 0.01);
+    }
+
+    @Test
     public void 랭킹에는_소수점_한_자리까지_정수로_저장한다() {
         assertEquals(-623, record(1, "가", -62.34).toScore());
         assertEquals(-500, record(1, "가", -50).toScore());

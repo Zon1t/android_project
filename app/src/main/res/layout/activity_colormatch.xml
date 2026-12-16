@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/colormatch_root"
     android:layout_width="match_parent"
@@ -14,11 +15,29 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/colormatch_title"
-            android:textAppearance="?attr/textAppearanceHeadlineMedium" />
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/colormatch_title"
+                android:textAppearance="?attr/textAppearanceHeadlineMedium" />
+
+            <!-- 게임 방법. 준비 화면에서만 보인다. -->
+            <Button
+                android:id="@+id/colormatch_btn_help"
+                style="?attr/materialIconButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/help_button"
+                app:icon="@drawable/ic_help" />
+        </LinearLayout>
 
         <!-- 준비 -->
         <LinearLayout
@@ -56,6 +75,16 @@
                 android:gravity="center"
                 android:text="@string/colormatch_no_players"
                 android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+            <TextView
+                android:id="@+id/colormatch_text_stopped"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:text="@string/colormatch_stopped"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:visibility="gone" />
 
             <Button
                 android:id="@+id/colormatch_btn_register_players"

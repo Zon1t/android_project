@@ -1,6 +1,7 @@
 <resources>
     <string name="sidestep_title">카드 사이드 스텝</string>
     <string name="sidestep_rule">화면에 나온 색 %1$d개를 순서대로 찍으세요. 다 찍을 때까지 걸린 시간이 기록입니다. 틀리면 맞는 블록을 다시 찍어야 합니다.</string>
+    <string name="sidestep_help">바닥에 놓인 블록 사이를 옆으로 움직이며 색을 순서대로 찍습니다.\n\n1. 화면의 그림과 같은 순서로 블록 8개를 한 줄로 놓습니다.\n2. 도전할 사람을 고르고 \"시작\"을 누르면 %1$d초를 센 뒤 색 %2$d개가 한꺼번에 나옵니다.\n3. 1번 색부터 순서대로 블록에 휴대폰 뒷면을 댑니다.\n4. 틀리면 맞는 블록을 다시 찍습니다. 그동안에도 시간은 흐릅니다.\n\n마지막 색까지 찍는 데 걸린 시간이 짧을수록 좋습니다.</string>
     <string name="sidestep_layout_title">블록 놓는 자리</string>
     <string name="sidestep_layout_desc">왼쪽부터 이 순서대로 한 줄로 놓으세요. 모두 같은 자리에서 해야 공정합니다.</string>
 
@@ -17,15 +18,15 @@
 
     <string name="sidestep_result">%1$s 기록</string>
     <string name="sidestep_first_record">첫 기록!</string>
-    <string name="sidestep_new_best">개인 최고 기록!</string>
-    <string name="sidestep_prev_best">개인 최고 기록: %1$.2f초</string>
+    <string name="sidestep_new_best">이전 기록보다 좋아졌어요!</string>
+    <string name="sidestep_prev_best">이전 기록: %1$.2f초</string>
     <string name="sidestep_wrong_count">틀린 횟수: %1$d번</string>
     <string name="sidestep_leaderboard_row">%1$d. %2$s  %3$.2f초</string>
     <string name="sidestep_leaderboard_title">랭킹</string>
     <string name="sidestep_btn_next">다음 사람</string>
     <string name="sidestep_btn_main">메인으로</string>
 
-    <string name="sidestep_quit_message">어떻게 할까요?\n\n• 현재까지만 기록하기: 앞서 끝낸 사람 기록은 남기고, 지금 하던 사람은 기록 없이(0점) 멈춰요.\n\n• 라운드 전체 취소: 이번에 이 게임에 들어온 뒤 끝낸 기록을 모두 지워요.</string>
+    <string name="sidestep_quit_message">어떻게 할까요?\n\n• 현재까지만 기록하기: 앞서 끝낸 사람 기록은 남기고, 지금 하던 판은 기록하지 않고 멈춰요.\n\n• 라운드 전체 취소: 이번에 이 게임에 들어온 뒤 끝낸 기록을 모두 취소해요. 이전 기록이 있던 사람은 이전 기록으로 돌아가요.</string>
     <string name="sidestep_quit">현재까지만 기록하기</string>
     <string name="sidestep_quit_round">라운드 전체 취소</string>
     <string name="sidestep_quit_cancel">계속하기</string>

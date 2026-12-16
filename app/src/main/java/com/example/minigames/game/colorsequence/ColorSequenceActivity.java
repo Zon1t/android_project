@@ -21,13 +21,16 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.minigames.OverallResultActivity;
 import com.example.minigames.R;
+import com.example.minigames.core.help.GameHelp;
 import com.example.minigames.core.nfc.ColorBlock;
 import com.example.minigames.core.nfc.NfcReader;
 import com.example.minigames.core.nfc.NfcStatus;
 import com.example.minigames.core.player.Player;
 import com.example.minigames.core.player.PlayerSetupActivity;
 import com.example.minigames.core.player.PlayerStore;
+import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
+import com.example.minigames.core.ranking.ReplayConfirm;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
 import com.example.minigames.databinding.ActivityColorsequenceBinding;
@@ -55,13 +58,17 @@ public class ColorSequenceActivity extends AppCompatActivity {
     private ActivityColorsequenceBinding binding;
     private NfcReader reader;
     private RankingStore rankingStore;
-    // 이 게임 화면에 들어온 시각. "라운드 전체 취소"는 이 뒤에 세운 기록을 지운다.
-    private long roundStartedAt;
+    // 이번 라운드. 이 화면에 들어올 때 시작한다. 기록을 저장하고, "라운드 전체 취소"로 되돌린다.
+    private GameRound round;
     private OnBackPressedCallback quitGuard;
+    // 그만두기 창. 떠 있는 동안에는 태그를 받지 않아서, 그사이 게임이 끝나 기록되는 일이 없다.
+    private AlertDialog quitDialog;
 
     private Phase phase = Phase.READY;
     private Player player;
     private ColorSequenceJudge judge;
+    /** 다음에 보여줄 색의 번호. 멈췄다가 이어서 보여줄 때 쓴다. */
+    private int showIndex;
     /** 화면을 벗어나 게임을 취소했는지. 돌아왔을 때 취소 안내가 지워지지 않게 한다. */
     private boolean interrupted;
 
@@ -79,8 +86,9 @@ public class ColorSequenceActivity extends AppCompatActivity {
 
         reader = new NfcReader(this, this::onTag);
         rankingStore = new RankingStore(this);
-        roundStartedAt = System.currentTimeMillis();
+        round = new GameRound(rankingStore, rankingId());
 
+        binding.colorsequenceBtnHelp.setOnClickListener(view -> showHelp());
         binding.colorsequenceBtnPlayers.setOnClickListener(
                 view -> startActivity(new Intent(this, PlayerSetupActivity.class)));
         binding.colorsequenceBtnStart.setOnClickListener(view -> startGame());
@@ -121,6 +129,9 @@ public class ColorSequenceActivity extends AppCompatActivity {
         if (isPlaying()) {
             // 화면을 벗어나면 태그를 읽을 수 없으므로 이번 판은 취소한다. 기록도 남기지 않는다.
             cancelGame();
+            if (quitDialog != null) {
+                quitDialog.dismiss();
+            }
             binding.colorsequenceTextNotice.setText(R.string.colorsequence_stopped);
             interrupted = true;
         }
@@ -140,6 +151,10 @@ public class ColorSequenceActivity extends AppCompatActivity {
     }
 
     // ---------- 준비 ----------
+
+    private void showHelp() {
+        GameHelp.show(this, R.string.colorsequence_title, getString(R.string.colorsequence_help));
+    }
 
     private void loadReady() {
         int keep = binding.colorsequenceSpinnerPlayer.getSelectedItemPosition();
@@ -186,7 +201,17 @@ public class ColorSequenceActivity extends AppCompatActivity {
             reader.showNfcGuide();
             return;
         }
-        player = players.get(index);
+        Player selected = players.get(index);
+        if (rankingStore.load(rankingId()).hasRecord(selected.getId())) {
+            // 이미 기록이 있는 사람이면 다시 할지 먼저 묻는다.
+            ReplayConfirm.show(this, selected.getName(), () -> begin(selected));
+        } else {
+            begin(selected);
+        }
+    }
+
+    private void begin(Player selected) {
+        player = selected;
         binding.colorsequenceTextPlayer.setText(player.getName());
         binding.colorsequenceTextWarning.setText("");
         clearColor();
@@ -200,7 +225,8 @@ public class ColorSequenceActivity extends AppCompatActivity {
         binding.colorsequenceTextGuide.setText(R.string.colorsequence_watch);
         binding.colorsequenceTextCount.setText(
                 getString(R.string.colorsequence_length, judge.getSequence().size()));
-        handler.postDelayed(() -> showColor(0), ColorSequenceConfig.BEFORE_SHOW_MS);
+        showIndex = 0;
+        handler.postDelayed(() -> showColor(showIndex), ColorSequenceConfig.BEFORE_SHOW_MS);
     }
 
     /** index번째 색부터 하나씩 켰다 끈다. 다 보여주면 찍을 차례가 된다. */
@@ -210,7 +236,10 @@ public class ColorSequenceActivity extends AppCompatActivity {
             return;
         }
         fillColor(judge.getSequence().get(index));
-        handler.postDelayed(this::clearColor, ColorSequenceConfig.SHOW_COLOR_MS);
+        handler.postDelayed(() -> {
+            clearColor();
+            showIndex = index + 1; // 끝까지 보여준 색은 이어서 할 때 다시 보여주지 않는다.
+        }, ColorSequenceConfig.SHOW_COLOR_MS);
         handler.postDelayed(() -> showColor(index + 1),
                 ColorSequenceConfig.SHOW_COLOR_MS + ColorSequenceConfig.SHOW_GAP_MS);
     }
@@ -225,7 +254,7 @@ public class ColorSequenceActivity extends AppCompatActivity {
 
     // NfcReader가 UI 스레드에서 불러준다.
     private void onTag(String tagId) {
-        if (phase != Phase.INPUT) {
+        if (phase != Phase.INPUT || isQuitDialogShowing()) {
             return;
         }
         ColorBlock block = ColorBlock.fromTagId(tagId);
@@ -282,10 +311,10 @@ public class ColorSequenceActivity extends AppCompatActivity {
         long score = judge.getScore();
         ColorBlock answer = judge.getSequence().get(judge.getPosition());
 
-        // 저장하기 전에 이전 최고 기록을 읽어 둬야 "새 기록"인지 알 수 있다.
+        // 저장하면 이전 기록이 사라지므로 먼저 읽어 둔다.
         ScoreRecord best = rankingStore.load(rankingId())
                 .getPersonalBest(player.getId(), ScoreOrder.HIGHER_IS_BETTER);
-        rankingStore.addRecord(rankingId(), player, score);
+        round.record(player, score);
 
         binding.colorsequenceTextResultPlayer.setText(
                 getString(R.string.colorsequence_result, player.getName()));
@@ -324,6 +353,7 @@ public class ColorSequenceActivity extends AppCompatActivity {
     private void setPhase(Phase next) {
         phase = next;
         show(binding.colorsequenceLayoutReady, next == Phase.READY);
+        show(binding.colorsequenceBtnHelp, next == Phase.READY);
         show(binding.colorsequenceLayoutPlay, isPlaying());
         show(binding.colorsequenceLayoutResult, next == Phase.RESULT);
         quitGuard.setEnabled(isPlaying());
@@ -341,20 +371,35 @@ public class ColorSequenceActivity extends AppCompatActivity {
     }
 
     private void confirmQuit() {
-        new AlertDialog.Builder(this)
+        if (phase == Phase.SHOWING) {
+            // 창에 가려 순서를 놓치지 않도록 멈춘다. "계속하기"를 누르면 멈춘 색부터 이어서 보여준다.
+            handler.removeCallbacksAndMessages(null);
+            clearColor();
+        }
+        quitDialog = new AlertDialog.Builder(this)
                 .setMessage(R.string.colorsequence_quit_message)
                 .setPositiveButton(R.string.colorsequence_quit, (dialog, which) -> {
-                    if (isPlaying()) { // 창이 떠 있는 동안 게임이 끝났을 수 있다.
+                    if (isPlaying()) { // 화면을 벗어나면서 이미 취소됐을 수 있다.
                         cancelGame();
                     }
                 })
                 .setNeutralButton(R.string.colorsequence_quit_round, (dialog, which) -> {
-                    // 이 화면에 들어온 뒤 세운 기록을 모두 지우고 처음 화면으로 돌아간다.
-                    rankingStore.removeRecordsSince(rankingId(), roundStartedAt);
+                    // 이번 라운드의 기록을 이전 기록으로 되돌리고 처음 화면으로 돌아간다.
+                    round.cancel();
                     cancelGame();
                 })
                 .setNegativeButton(R.string.colorsequence_quit_cancel, null)
+                .setOnDismissListener(dialog -> {
+                    if (phase == Phase.SHOWING) { // 그만두지 않고 창을 닫았다.
+                        handler.postDelayed(() -> showColor(showIndex),
+                                ColorSequenceConfig.BEFORE_SHOW_MS);
+                    }
+                })
                 .show();
+    }
+
+    private boolean isQuitDialogShowing() {
+        return quitDialog != null && quitDialog.isShowing();
     }
 
     private static void show(View view, boolean visible) {

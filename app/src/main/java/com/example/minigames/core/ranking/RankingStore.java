@@ -16,7 +16,8 @@ import java.util.List;
  * <p>사용법 (게임이 끝났을 때):
  * <pre>
  * RankingStore store = new RankingStore(this);
- * store.addRecord("shuttlerun", player, elapsedMs);
+ * GameRound round = new GameRound(store, "shuttlerun"); // 게임 화면에 들어올 때 한 번
+ * round.record(player, elapsedMs);
  * List&lt;ScoreRecord&gt; top = store.getLeaderboard("shuttlerun", ScoreOrder.LOWER_IS_BETTER);
  * </pre>
  *
@@ -48,37 +49,31 @@ public class RankingStore {
         prefs.edit().putString(KEY_PREFIX + gameId, RankingCodec.encode(ranking)).apply();
     }
 
-    /** 기록 하나를 추가하고 바로 저장한다. 게임이 끝났을 때 부른다. */
+    /**
+     * 기록을 바로 저장한다. 이미 기록이 있는 사람이면 새 기록으로 덮어쓴다.
+     * 게임에서는 직접 부르지 않고 {@link GameRound#record}를 쓴다.
+     */
     public void addRecord(String gameId, Player player, long value) {
         Ranking ranking = load(gameId);
-        ranking.add(new ScoreRecord(player.getId(), player.getName(), value, System.currentTimeMillis()));
+        ranking.replace(new ScoreRecord(player.getId(), player.getName(), value, System.currentTimeMillis()));
         save(gameId, ranking);
     }
 
     /**
-     * 이 게임의 순위표. 플레이어마다 가장 좋은 기록 하나씩, 좋은 순서대로.
-     * 지금 명단에 없는 사람(지운 플레이어)의 기록은 빠진다.
+     * 이 게임의 순위표. 플레이어마다 기록 하나씩, 좋은 순서대로.
+     * 지금 명단에 없는 사람(지운 플레이어)의 기록은 빠진다. 이름은 명단의 지금 이름을 쓴다.
      */
     public List<ScoreRecord> getLeaderboard(String gameId, ScoreOrder order) {
         PlayerRoster roster = playerStore.load();
         List<ScoreRecord> result = new ArrayList<>();
         for (ScoreRecord record : load(gameId).getLeaderboard(order)) {
-            if (roster.findById(record.getPlayerId()) != null) {
-                result.add(record);
+            Player player = roster.findById(record.getPlayerId());
+            if (player != null) {
+                result.add(new ScoreRecord(player.getId(), player.getName(),
+                        record.getValue(), record.getRecordedAt()));
             }
         }
         return result;
-    }
-
-    /**
-     * 이 게임에서 이 시각 이후에 세운 기록을 모두 지운다. 게임 중 "라운드 전체 취소"에 쓴다.
-     * 게임 화면에 들어올 때 {@code System.currentTimeMillis()}를 기억해 두었다가 넘긴다.
-     */
-    public void removeRecordsSince(String gameId, long sinceMs) {
-        Ranking ranking = load(gameId);
-        if (ranking.removeSince(sinceMs)) {
-            save(gameId, ranking);
-        }
     }
 
     /** 모든 게임에서 이 플레이어의 기록을 지운다. 플레이어를 명단에서 지울 때 부른다. */

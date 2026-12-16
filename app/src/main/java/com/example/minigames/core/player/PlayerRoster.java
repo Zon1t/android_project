@@ -10,7 +10,7 @@ import java.util.List;
  */
 public class PlayerRoster {
 
-    /** 등록 결과. 실패하면 이유를 알려준다. 화면은 이 값을 보고 안내 문구를 고른다. */
+    /** 등록이나 이름 수정 결과. 실패하면 이유를 알려준다. 화면은 이 값을 보고 안내 문구를 고른다. */
     public enum AddResult {
         OK,
         EMPTY_NAME,
@@ -29,6 +29,27 @@ public class PlayerRoster {
             return AddResult.FULL;
         }
         String name = rawName == null ? "" : rawName.trim();
+        AddResult result = checkName(name, null);
+        if (result == AddResult.OK) {
+            players.add(new Player(nextId, name));
+            nextId++;
+        }
+        return result;
+    }
+
+    /** 이름을 바꾼다. 번호는 그대로라서 게임 기록도 그대로 이어진다. 명단에 없는 번호면 아무 일도 하지 않는다. */
+    public AddResult rename(int id, String rawName) {
+        String name = rawName == null ? "" : rawName.trim();
+        Player player = findById(id);
+        AddResult result = checkName(name, player);
+        if (result == AddResult.OK && player != null) {
+            players.set(players.indexOf(player), new Player(id, name));
+        }
+        return result;
+    }
+
+    /** 쓸 수 있는 이름인지 확인한다. self는 이름을 바꾸는 사람이고, 자기 이름과 같은 것은 중복이 아니다. */
+    private AddResult checkName(String name, Player self) {
         if (name.isEmpty()) {
             return AddResult.EMPTY_NAME;
         }
@@ -38,11 +59,10 @@ public class PlayerRoster {
         if (hasControlCharacter(name)) {
             return AddResult.INVALID_CHARACTER;
         }
-        if (findByName(name) != null) {
+        Player same = findByName(name);
+        if (same != null && same != self) {
             return AddResult.DUPLICATE_NAME;
         }
-        players.add(new Player(nextId, name));
-        nextId++;
         return AddResult.OK;
     }
 

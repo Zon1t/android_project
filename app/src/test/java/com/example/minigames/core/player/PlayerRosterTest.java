@@ -20,6 +20,37 @@ public class PlayerRosterTest {
     }
 
     @Test
+    public void 이름을_바꿔도_번호와_순서는_그대로다() {
+        PlayerRoster roster = new PlayerRoster();
+        roster.add("예은");
+        roster.add("지훈");
+        assertEquals(PlayerRoster.AddResult.OK, roster.rename(1, " 예은이 "));
+        assertEquals("예은이", roster.getPlayers().get(0).getName());
+        assertEquals(1, roster.getPlayers().get(0).getId());
+    }
+
+    @Test
+    public void 다른_사람과_같은_이름이나_빈_이름으로는_바꿀_수_없다() {
+        PlayerRoster roster = new PlayerRoster();
+        roster.add("Amy");
+        roster.add("지훈");
+        assertEquals(PlayerRoster.AddResult.DUPLICATE_NAME, roster.rename(1, "지훈"));
+        assertEquals(PlayerRoster.AddResult.EMPTY_NAME, roster.rename(1, " "));
+        assertEquals("Amy", roster.findById(1).getName());
+        // 자기 이름의 대소문자만 바꾸는 것은 된다.
+        assertEquals(PlayerRoster.AddResult.OK, roster.rename(1, "AMY"));
+    }
+
+    @Test
+    public void 명단이_가득_차도_이름은_바꿀_수_있다() {
+        PlayerRoster roster = new PlayerRoster();
+        for (int i = 1; i <= PlayerConfig.MAX_PLAYERS; i++) {
+            roster.add("p" + i);
+        }
+        assertEquals(PlayerRoster.AddResult.OK, roster.rename(1, "새 이름"));
+    }
+
+    @Test
     public void add_rejectsEmptyName() {
         PlayerRoster roster = new PlayerRoster();
         assertEquals(PlayerRoster.AddResult.EMPTY_NAME, roster.add("   "));

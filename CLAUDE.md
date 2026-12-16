@@ -33,6 +33,7 @@ app/src/main/java/com/example/minigames/
 ├── GameCatalog.java      게임 목록 (게임 추가 시 한 줄 등록)
 ├── core/
 │   ├── beacon/           스캔, RSSI 필터, 근접 단계 판정
+│   ├── help/             ? 버튼의 게임 방법 창
 │   ├── nfc/              태그 읽기, 태그 ID와 역할 매핑
 │   ├── permission/       권한 요청
 │   ├── player/           플레이어 등록
@@ -50,7 +51,7 @@ app/src/main/java/com/example/minigames/
 
 제작 아이템, 공통 파일 담당, 단계별 진행 순서는 [docs/roles.md](docs/roles.md)에 있다.
 
-- 기록을 남기는 게임은 정상적으로 끝났을 때만 `RankingStore`에 저장한다. 종합 결과 규칙과 보류 게임은 [docs/planning.md](docs/planning.md) 3장에 있다.
+- 기록을 남기는 게임은 정상적으로 끝났을 때만 `GameRound`로 저장한다(이미 한 사람은 덮어쓰기). 종합 결과 규칙과 보류 게임은 [docs/planning.md](docs/planning.md) 3장에 있다.
 - 컬링은 휴대폰을 스톤으로 던지고 비콘을 과녁에 둔다. 왕복 달리기는 휴대폰을 들고 뛰며 기둥의 NFC 태그를 찍는다.
 
 의존 규칙:

@@ -27,13 +27,16 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.minigames.OverallResultActivity;
 import com.example.minigames.R;
+import com.example.minigames.core.help.GameHelp;
 import com.example.minigames.core.nfc.ColorBlock;
 import com.example.minigames.core.nfc.NfcReader;
 import com.example.minigames.core.nfc.NfcStatus;
 import com.example.minigames.core.player.Player;
 import com.example.minigames.core.player.PlayerSetupActivity;
 import com.example.minigames.core.player.PlayerStore;
+import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
+import com.example.minigames.core.ranking.ReplayConfirm;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
 import com.example.minigames.databinding.ActivitySidestepBinding;
@@ -64,9 +67,11 @@ public class SideStepActivity extends AppCompatActivity {
     private ActivitySidestepBinding binding;
     private NfcReader reader;
     private RankingStore rankingStore;
-    // 이 게임 화면에 들어온 시각. "라운드 전체 취소"는 이 뒤에 세운 기록을 지운다.
-    private long roundStartedAt;
+    // 이번 라운드. 이 화면에 들어올 때 시작한다. 기록을 저장하고, "라운드 전체 취소"로 되돌린다.
+    private GameRound round;
     private OnBackPressedCallback quitGuard;
+    // 그만두기 창. 떠 있는 동안에는 태그를 받지 않아서, 그사이 게임이 끝나 기록되는 일이 없다.
+    private AlertDialog quitDialog;
 
     private Phase phase = Phase.READY;
     private Player player;
@@ -88,11 +93,12 @@ public class SideStepActivity extends AppCompatActivity {
 
         reader = new NfcReader(this, this::onTag);
         rankingStore = new RankingStore(this);
-        roundStartedAt = System.currentTimeMillis();
+        round = new GameRound(rankingStore, rankingId());
 
         binding.sidestepTextRule.setText(
                 getString(R.string.sidestep_rule, SideStepConfig.COURSE.size()));
         showBlockLayout();
+        binding.sidestepBtnHelp.setOnClickListener(view -> showHelp());
         binding.sidestepBtnPlayers.setOnClickListener(
                 view -> startActivity(new Intent(this, PlayerSetupActivity.class)));
         binding.sidestepBtnStart.setOnClickListener(view -> startGame());
@@ -133,6 +139,9 @@ public class SideStepActivity extends AppCompatActivity {
         if (isPlaying()) {
             // 화면을 벗어나면 태그를 읽을 수 없으므로 이번 판은 취소한다. 기록도 남기지 않는다.
             cancelGame();
+            if (quitDialog != null) {
+                quitDialog.dismiss();
+            }
             binding.sidestepTextNotice.setText(R.string.sidestep_stopped);
             interrupted = true;
         }
@@ -152,6 +161,11 @@ public class SideStepActivity extends AppCompatActivity {
     }
 
     // ---------- 준비 ----------
+
+    private void showHelp() {
+        GameHelp.show(this, R.string.sidestep_title, getString(R.string.sidestep_help,
+                SideStepConfig.COUNTDOWN_SECONDS, SideStepConfig.COURSE.size()));
+    }
 
     private void loadReady() {
         int keep = binding.sidestepSpinnerPlayer.getSelectedItemPosition();
@@ -198,7 +212,17 @@ public class SideStepActivity extends AppCompatActivity {
             reader.showNfcGuide();
             return;
         }
-        player = players.get(index);
+        Player selected = players.get(index);
+        if (rankingStore.load(rankingId()).hasRecord(selected.getId())) {
+            // 이미 기록이 있는 사람이면 다시 할지 먼저 묻는다.
+            ReplayConfirm.show(this, selected.getName(), () -> begin(selected));
+        } else {
+            begin(selected);
+        }
+    }
+
+    private void begin(Player selected) {
+        player = selected;
         binding.sidestepTextPlayer.setText(player.getName());
         binding.sidestepTextWarning.setText("");
         binding.sidestepGridCourse.removeAllViews();
@@ -227,7 +251,7 @@ public class SideStepActivity extends AppCompatActivity {
 
     // NfcReader가 UI 스레드에서 불러준다.
     private void onTag(String tagId) {
-        if (phase != Phase.PLAYING) {
+        if (phase != Phase.PLAYING || isQuitDialogShowing()) {
             return;
         }
         ColorBlock block = ColorBlock.fromTagId(tagId);
@@ -312,10 +336,10 @@ public class SideStepActivity extends AppCompatActivity {
         handler.removeCallbacksAndMessages(null);
         beep(ToneGenerator.TONE_PROP_BEEP2);
 
-        // 저장하기 전에 이전 최고 기록을 읽어 둬야 "새 기록"인지 알 수 있다.
+        // 저장하면 이전 기록이 사라지므로 먼저 읽어 둔다.
         ScoreRecord best = rankingStore.load(rankingId())
                 .getPersonalBest(player.getId(), ScoreOrder.LOWER_IS_BETTER);
-        rankingStore.addRecord(rankingId(), player, elapsedMs);
+        round.record(player, elapsedMs);
 
         binding.sidestepTextResultPlayer.setText(
                 getString(R.string.sidestep_result, player.getName()));
@@ -358,6 +382,7 @@ public class SideStepActivity extends AppCompatActivity {
     private void setPhase(Phase next) {
         phase = next;
         show(binding.sidestepLayoutReady, next == Phase.READY);
+        show(binding.sidestepBtnHelp, next == Phase.READY);
         show(binding.sidestepLayoutPlay, isPlaying());
         show(binding.sidestepLayoutResult, next == Phase.RESULT);
         quitGuard.setEnabled(isPlaying());
@@ -375,20 +400,24 @@ public class SideStepActivity extends AppCompatActivity {
     }
 
     private void confirmQuit() {
-        new AlertDialog.Builder(this)
+        quitDialog = new AlertDialog.Builder(this)
                 .setMessage(R.string.sidestep_quit_message)
                 .setPositiveButton(R.string.sidestep_quit, (dialog, which) -> {
-                    if (isPlaying()) { // 창이 떠 있는 동안 게임이 끝났을 수 있다.
+                    if (isPlaying()) { // 화면을 벗어나면서 이미 취소됐을 수 있다.
                         cancelGame();
                     }
                 })
                 .setNeutralButton(R.string.sidestep_quit_round, (dialog, which) -> {
-                    // 이 화면에 들어온 뒤 세운 기록을 모두 지우고 처음 화면으로 돌아간다.
-                    rankingStore.removeRecordsSince(rankingId(), roundStartedAt);
+                    // 이번 라운드의 기록을 이전 기록으로 되돌리고 처음 화면으로 돌아간다.
+                    round.cancel();
                     cancelGame();
                 })
                 .setNegativeButton(R.string.sidestep_quit_cancel, null)
                 .show();
+    }
+
+    private boolean isQuitDialogShowing() {
+        return quitDialog != null && quitDialog.isShowing();
     }
 
     private static void show(View view, boolean visible) {
