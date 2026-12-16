@@ -7,7 +7,7 @@ public final class CurlingConfig {
     public static final String GAME_ID = "curling";
 
     /** 과녁으로 쓰는 비콘의 MAC 주소. 비콘을 바꾸면 여기를 고친다. (대문자) */
-    public static final String TARGET_ADDRESS = "F0:F8:F2:04:4D:51";
+    public static final String TARGET_ADDRESS = "AC:23:3F:5B:DE:32";
 
     public static final int MIN_PLAYERS = 2;
 

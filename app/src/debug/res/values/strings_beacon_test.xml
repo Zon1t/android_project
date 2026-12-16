@@ -3,6 +3,7 @@
     <string name="beacon_test_scanning">스캔 중입니다. 찾은 비콘: %1$d개</string>
     <string name="beacon_test_error">스캔하지 못했습니다: %1$s</string>
     <string name="beacon_test_item">MAC %1$s\nmajor %2$d / minor %3$d\n평균 %4$.1f dBm, 최근 %5$d dBm\n단계: %6$s</string>
+    <string name="beacon_test_reception">받은 횟수 %1$d번, 평균 %2$.1f초마다, 가장 긴 공백 %3$.1f초</string>
 
     <string name="beacon_test_very_near">매우 가까움</string>
     <string name="beacon_test_near">가까움</string>
