@@ -1,6 +1,7 @@
 package com.example.minigames.debug;
 
 import android.os.Bundle;
+import android.os.SystemClock;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
@@ -18,6 +19,7 @@ import com.example.minigames.core.beacon.Proximity;
 import com.example.minigames.core.permission.BeaconAccessGuide;
 import com.example.minigames.databinding.ActivityBeaconTestBinding;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -29,6 +31,31 @@ public class BeaconTestActivity extends AppCompatActivity implements BeaconScann
     private BeaconAccessGuide guide;
     /** MAC 주소별 신호. 찾은 순서대로 보여준다. */
     private final Map<String, BeaconSignal> signals = new LinkedHashMap<>();
+    /** MAC 주소별 수신 기록. 신호를 얼마나 자주 받는지 확인한다. */
+    private final Map<String, Reception> receptions = new HashMap<>();
+
+    /** 신호를 받은 횟수와 간격. */
+    private static final class Reception {
+        int count;
+        long firstMs;
+        long lastMs;
+        long longestGapMs;
+
+        void add(long nowMs) {
+            if (count == 0) {
+                firstMs = nowMs;
+            } else {
+                longestGapMs = Math.max(longestGapMs, nowMs - lastMs);
+            }
+            lastMs = nowMs;
+            count++;
+        }
+
+        /** 평균 간격(초). 두 번 이상 받아야 알 수 있으므로 그 전에는 0. */
+        double averageGapSeconds() {
+            return count < 2 ? 0 : (lastMs - firstMs) / 1000.0 / (count - 1);
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,6 +81,7 @@ public class BeaconTestActivity extends AppCompatActivity implements BeaconScann
 
     private void startScan() {
         signals.clear();
+        receptions.clear();
         showSignals();
         scanner.start();
     }
@@ -67,6 +95,14 @@ public class BeaconTestActivity extends AppCompatActivity implements BeaconScann
     @Override
     public void onBeaconChanged(@NonNull BeaconSignal signal) {
         signals.put(signal.getAddress(), signal);
+        if (signal.hasSignal()) { // 신호가 끊겼다는 알림은 받은 횟수에 넣지 않는다.
+            Reception reception = receptions.get(signal.getAddress());
+            if (reception == null) {
+                reception = new Reception();
+                receptions.put(signal.getAddress(), reception);
+            }
+            reception.add(SystemClock.elapsedRealtime());
+        }
         showSignals();
     }
 
@@ -86,6 +122,12 @@ public class BeaconTestActivity extends AppCompatActivity implements BeaconScann
                     signal.getAddress(), id.getMajor(), id.getMinor(),
                     signal.getAverageRssi(), signal.getLastRssi(),
                     getString(proximityText(signal.getProximity()))));
+            Reception reception = receptions.get(signal.getAddress());
+            if (reception != null) {
+                text.append('\n');
+                text.append(getString(R.string.beacon_test_reception, reception.count,
+                        reception.averageGapSeconds(), reception.longestGapMs / 1000.0));
+            }
             text.append("\n\n");
         }
         binding.beaconTestList.setText(text);

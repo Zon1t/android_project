@@ -25,6 +25,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.minigames.OverallResultActivity;
 import com.example.minigames.R;
 import com.example.minigames.core.nfc.ColorBlock;
 import com.example.minigames.core.nfc.NfcReader;
@@ -93,6 +94,8 @@ public class SideStepActivity extends AppCompatActivity {
                 view -> startActivity(new Intent(this, PlayerSetupActivity.class)));
         binding.sidestepBtnStart.setOnClickListener(view -> startGame());
         binding.sidestepBtnNext.setOnClickListener(view -> nextPlayer());
+        binding.sidestepBtnOverall.setOnClickListener(
+                view -> OverallResultActivity.open(this, player.getId()));
         binding.sidestepBtnMain.setOnClickListener(view -> finish());
 
         // 게임 중에 뒤로 가기가 눌려도 바로 끝나지 않게 한다.
@@ -315,9 +318,14 @@ public class SideStepActivity extends AppCompatActivity {
                 getString(R.string.sidestep_result, player.getName()));
         binding.sidestepTextResultTime.setText(
                 getString(R.string.sidestep_time, toSeconds(elapsedMs)));
-        binding.sidestepTextBest.setText(best == null || elapsedMs < best.getValue()
-                ? getString(R.string.sidestep_new_best)
-                : getString(R.string.sidestep_prev_best, toSeconds(best.getValue())));
+        if (best == null) {
+            binding.sidestepTextBest.setText(R.string.sidestep_first_record);
+        } else if (elapsedMs < best.getValue()) {
+            binding.sidestepTextBest.setText(R.string.sidestep_new_best);
+        } else {
+            binding.sidestepTextBest.setText(
+                    getString(R.string.sidestep_prev_best, toSeconds(best.getValue())));
+        }
         binding.sidestepTextWrongCount.setText(
                 getString(R.string.sidestep_wrong_count, judge.getWrongCount()));
         showLeaderboard();
