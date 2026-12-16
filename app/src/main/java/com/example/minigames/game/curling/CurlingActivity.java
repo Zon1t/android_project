@@ -6,7 +6,11 @@ import android.media.ToneGenerator;
 import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
@@ -29,6 +33,7 @@ import com.example.minigames.core.player.PlayerStore;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.databinding.ActivityCurlingBinding;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -36,6 +41,7 @@ import java.util.List;
  * 컬링 화면. 휴대폰을 스톤으로 던지고 과녁(비콘) 신호가 가장 센 사람이 이긴다.
  *
  * <p>진행: 준비(SETUP) → 차례마다 READY → THROWING → MEASURING → MEASURED → 순위(RESULT)
+ * 준비 화면에서 드롭다운으로 참가자를 고르면 고른 순서가 던지는 순서가 된다.
  */
 public class CurlingActivity extends AppCompatActivity implements BeaconScanner.Listener {
 
@@ -64,8 +70,12 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
     private BeaconAccessGuide guide;
     private OnBackPressedCallback quitGuard;
 
-    /** 등록된 플레이어. 등록한 순서가 던지는 순서다. */
+    /** 등록된 플레이어 전체. */
     private List<Player> players = Collections.emptyList();
+    /** 이번에 참가할 사람. 고른 순서가 던지는 순서다. */
+    private final List<Player> selected = new ArrayList<>();
+    // 이 게임 화면에 들어온 시각. "라운드 전체 취소"는 이 뒤에 세운 기록을 지운다.
+    private long roundStartedAt;
 
     private Phase phase = Phase.SETUP;
     private CurlingGame game;
@@ -84,6 +94,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
             return insets;
         });
 
+        roundStartedAt = System.currentTimeMillis();
         scanner = new BeaconScanner(this, this);
         guide = new BeaconAccessGuide(this, scanner::start);
 
@@ -157,16 +168,68 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
 
     private void loadPlayers() {
         players = new PlayerStore(this).load().getPlayers();
-        StringBuilder text = new StringBuilder();
-        for (int i = 0; i < players.size(); i++) {
-            text.append(getString(R.string.curling_player_row, i + 1, players.get(i).getName()));
-            text.append('\n');
+        selected.retainAll(players); // 명단에서 지운 사람은 참가자에서도 뺀다.
+        showPlayerChoices();
+    }
+
+    // 드롭다운에는 아직 안 고른 사람만 넣고, 고른 사람은 아래 목록에 순서대로 보여준다.
+    private void showPlayerChoices() {
+        List<Player> candidates = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        names.add(getString(R.string.curling_player_pick)); // 0번은 안내 문구
+        for (Player player : players) {
+            if (!selected.contains(player)) {
+                candidates.add(player);
+                names.add(player.getName());
+            }
         }
-        boolean enough = players.size() >= CurlingConfig.MIN_PLAYERS;
-        if (!enough) {
-            text.append(getString(R.string.curling_need_players, CurlingConfig.MIN_PLAYERS));
+        ArrayAdapter<String> adapter =
+                new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.curlingSpinnerPlayer.setOnItemSelectedListener(null);
+        binding.curlingSpinnerPlayer.setAdapter(adapter);
+        binding.curlingSpinnerPlayer.setSelection(0, false);
+        binding.curlingSpinnerPlayer.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (position > 0) { // 안내 문구가 아닌 사람을 골랐을 때만 추가한다.
+                    selected.add(candidates.get(position - 1));
+                    showPlayerChoices();
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+        show(binding.curlingSpinnerPlayer, !candidates.isEmpty());
+
+        binding.curlingListPlayers.removeAllViews();
+        int minHeight = Math.round(48 * getResources().getDisplayMetrics().density);
+        for (int i = 0; i < selected.size(); i++) {
+            Player player = selected.get(i);
+            TextView row = new TextView(this);
+            row.setText(getString(R.string.curling_player_order, i + 1, player.getName()));
+            row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            row.setMinHeight(minHeight);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setOnClickListener(view -> {
+                selected.remove(player); // 빠지면 뒤 사람들 번호가 하나씩 당겨진다.
+                showPlayerChoices();
+            });
+            binding.curlingListPlayers.addView(row);
         }
-        binding.curlingTextPlayers.setText(text.toString().trim());
+
+        boolean enough = selected.size() >= CurlingConfig.MIN_PLAYERS;
+        if (players.isEmpty()) {
+            binding.curlingTextPlayers.setText(R.string.curling_no_players);
+        } else if (!enough) {
+            binding.curlingTextPlayers.setText(
+                    getString(R.string.curling_need_players, CurlingConfig.MIN_PLAYERS));
+        } else {
+            binding.curlingTextPlayers.setText(getString(R.string.curling_players_selected,
+                    selected.size()) + "\n" + getString(R.string.curling_player_remove_hint));
+        }
         binding.curlingBtnStart.setEnabled(enough);
     }
 
@@ -179,7 +242,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
     // ---------- 게임 ----------
 
     private void startGame() {
-        game = new CurlingGame(players);
+        game = new CurlingGame(selected);
         showTurn();
     }
 
@@ -274,7 +337,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         showReady(getString(R.string.curling_canceled));
     }
 
-    /** 한 판이 끝났을 때만 저장한다. 중간에 그만두면 기록을 남기지 않는다. */
+    /** 한 판이 끝났을 때만 저장한다. 건너뛴 사람은 기록이 없다. */
     private void saveRecords() {
         RankingStore store = new RankingStore(this);
         for (CurlingRecord record : game.getRanking()) {
@@ -298,7 +361,23 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         new AlertDialog.Builder(this)
                 .setMessage(R.string.curling_quit_message)
                 .setPositiveButton(R.string.curling_quit, (dialog, which) -> {
+                    // 다른 게임과 같다: 지금 차례인 사람만 기록 없이(0점) 끝내고 다음 사람이 이어서 던진다.
                     cancelThrow();
+                    if (game == null || game.isFinished()) {
+                        return;
+                    }
+                    game.skip();
+                    if (game.isFinished()) {
+                        saveRecords();
+                        showResult();
+                    } else {
+                        showTurn();
+                    }
+                })
+                .setNeutralButton(R.string.curling_quit_round, (dialog, which) -> {
+                    cancelThrow();
+                    // 지금 판은 저장하지 않고, 이 화면에 들어온 뒤 세운 기록도 모두 지운다.
+                    new RankingStore(this).removeRecordsSince(CurlingConfig.GAME_ID, roundStartedAt);
                     showSetup();
                 })
                 .setNegativeButton(R.string.curling_quit_cancel, null)

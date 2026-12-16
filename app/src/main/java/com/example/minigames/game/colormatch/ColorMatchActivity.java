@@ -54,6 +54,9 @@ public class ColorMatchActivity extends AppCompatActivity {
     private RankingStore rankingStore;
     // 이 게임 화면에 들어온 시각. "라운드 전체 취소"는 이 뒤에 세운 기록을 지운다.
     private long roundStartedAt;
+    // 그만두기 창. 떠 있는 동안에는 태그를 받지 않고, 그사이 끝난 판은 창을 닫을 때까지 저장을 미룬다.
+    private AlertDialog quitDialog;
+    private boolean finishPending;
     private OnBackPressedCallback quitGuard;
     private ToneGenerator tone;
 
@@ -69,6 +72,10 @@ public class ColorMatchActivity extends AppCompatActivity {
         public void run() {
             long now = SystemClock.elapsedRealtime();
             if (game.isOver(now)) {
+                if (isQuitDialogShowing()) {
+                    finishPending = true; // 창에서 고를 때까지 저장을 미룬다.
+                    return;
+                }
                 finishGame();
                 return;
             }
@@ -166,8 +173,8 @@ public class ColorMatchActivity extends AppCompatActivity {
 
     // NfcReader가 UI 스레드에서 불러준다.
     private void onTag(String tagId) {
-        if (phase != Phase.PLAYING) {
-            return;
+        if (phase != Phase.PLAYING || isQuitDialogShowing()) {
+            return; // 그만두기 창이 떠 있는 동안 찍은 태그는 세지 않는다.
         }
         ColorBlock block = ColorBlock.fromTagId(tagId);
         if (block == null) {
@@ -326,21 +333,34 @@ public class ColorMatchActivity extends AppCompatActivity {
         binding.colormatchTextLeaderboard.setText(text.toString());
     }
 
-    // 이번 판만 그만두거나, 이번 라운드(이 화면에 들어온 뒤)의 기록을 모두 지운다.
+    // 지금까지만 기록하고 멈추거나, 이번 라운드(이 화면에 들어온 뒤)의 기록을 모두 지운다.
     private void confirmQuit() {
-        new AlertDialog.Builder(this)
+        quitDialog = new AlertDialog.Builder(this)
                 .setMessage(R.string.colormatch_quit_message)
                 .setPositiveButton(R.string.colormatch_quit, (dialog, which) -> {
+                    finishPending = false; // 창이 떠 있는 동안 끝난 판도 저장하지 않는다.
                     setPhase(Phase.READY);
                     loadPlayers();
                 })
                 .setNeutralButton(R.string.colormatch_quit_round, (dialog, which) -> {
+                    finishPending = false;
                     rankingStore.removeRecordsSince(ColorMatchConfig.GAME_ID, roundStartedAt);
                     setPhase(Phase.READY);
                     loadPlayers();
                 })
                 .setNegativeButton(R.string.colormatch_quit_cancel, null)
+                // "계속하기"를 누르거나 창 밖을 눌러 닫으면, 그사이 끝난 판을 이제 저장한다.
+                .setOnDismissListener(dialog -> {
+                    if (finishPending) {
+                        finishPending = false;
+                        finishGame();
+                    }
+                })
                 .show();
+    }
+
+    private boolean isQuitDialogShowing() {
+        return quitDialog != null && quitDialog.isShowing();
     }
 
     // ---------- 공통 ----------

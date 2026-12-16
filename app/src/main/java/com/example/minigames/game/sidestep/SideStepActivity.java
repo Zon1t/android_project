@@ -64,6 +64,8 @@ public class SideStepActivity extends AppCompatActivity {
     private ActivitySidestepBinding binding;
     private NfcReader reader;
     private RankingStore rankingStore;
+    // 이 게임 화면에 들어온 시각. "라운드 전체 취소"는 이 뒤에 세운 기록을 지운다.
+    private long roundStartedAt;
     private OnBackPressedCallback quitGuard;
 
     private Phase phase = Phase.READY;
@@ -86,6 +88,7 @@ public class SideStepActivity extends AppCompatActivity {
 
         reader = new NfcReader(this, this::onTag);
         rankingStore = new RankingStore(this);
+        roundStartedAt = System.currentTimeMillis();
 
         binding.sidestepTextRule.setText(
                 getString(R.string.sidestep_rule, SideStepConfig.COURSE.size()));
@@ -378,6 +381,11 @@ public class SideStepActivity extends AppCompatActivity {
                     if (isPlaying()) { // 창이 떠 있는 동안 게임이 끝났을 수 있다.
                         cancelGame();
                     }
+                })
+                .setNeutralButton(R.string.sidestep_quit_round, (dialog, which) -> {
+                    // 이 화면에 들어온 뒤 세운 기록을 모두 지우고 처음 화면으로 돌아간다.
+                    rankingStore.removeRecordsSince(rankingId(), roundStartedAt);
+                    cancelGame();
                 })
                 .setNegativeButton(R.string.sidestep_quit_cancel, null)
                 .show();
