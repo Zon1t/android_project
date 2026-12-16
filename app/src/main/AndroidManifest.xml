@@ -63,6 +63,12 @@
             android:label="@string/colorsequence_title" />
 
         <activity
+            android:name=".game.colormatch.ColorMatchActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/colormatch_title" />
+
+        <activity
             android:name=".core.player.PlayerSetupActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
