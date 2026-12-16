@@ -5,4 +5,14 @@
     <string name="nfc_guide_open_settings">설정 열기</string>
     <string name="nfc_guide_cancel">닫기</string>
     <string name="nfc_guide_ok">확인</string>
+
+    <!-- 색깔 블록 이름 (ColorBlock). 실제 블록 색에 맞춰 바꾼다. -->
+    <string name="nfc_color_red">빨강</string>
+    <string name="nfc_color_orange">주황</string>
+    <string name="nfc_color_yellow">노랑</string>
+    <string name="nfc_color_green">초록</string>
+    <string name="nfc_color_blue">파랑</string>
+    <string name="nfc_color_purple">보라</string>
+    <string name="nfc_color_pink">분홍</string>
+    <string name="nfc_color_black">검정</string>
 </resources>
