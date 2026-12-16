@@ -48,6 +48,20 @@
             android:exported="false"
             android:label="@string/shuttlerun_title" />
 
+        <!-- 폰을 들고 움직이다가 화면이 돌아가도 게임이 초기화되지 않도록 화면 변경을 직접 처리한다. -->
+        <activity
+            android:name=".game.sidestep.SideStepActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/sidestep_title" />
+
+        <!-- 폰을 들고 움직이다가 화면이 돌아가도 게임이 초기화되지 않도록 화면 변경을 직접 처리한다. -->
+        <activity
+            android:name=".game.colorsequence.ColorSequenceActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/colorsequence_title" />
+
         <activity
             android:name=".core.player.PlayerSetupActivity"
             android:exported="false"

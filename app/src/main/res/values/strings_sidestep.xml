@@ -1,0 +1,30 @@
+<resources>
+    <string name="sidestep_title">카드 사이드 스텝</string>
+    <string name="sidestep_rule">화면에 나온 색 %1$d개를 순서대로 찍으세요. 다 찍을 때까지 걸린 시간이 기록입니다. 틀리면 맞는 블록을 다시 찍어야 합니다.</string>
+    <string name="sidestep_layout_title">블록 놓는 자리</string>
+    <string name="sidestep_layout_desc">왼쪽부터 이 순서대로 한 줄로 놓으세요. 모두 같은 자리에서 해야 공정합니다.</string>
+
+    <string name="sidestep_player_label">도전할 사람</string>
+    <string name="sidestep_no_players">먼저 플레이어를 등록해 주세요.</string>
+    <string name="sidestep_stopped">화면을 벗어나 게임을 취소했습니다.</string>
+    <string name="sidestep_btn_players">플레이어 등록하기</string>
+    <string name="sidestep_btn_start">시작</string>
+
+    <string name="sidestep_unknown_tag">색깔 블록이 아닙니다.</string>
+    <string name="sidestep_wrong">틀렸습니다: %1$s</string>
+    <string name="sidestep_course_cell">%1$d\n%2$s</string>
+    <string name="sidestep_time">%1$.2f초</string>
+
+    <string name="sidestep_result">%1$s 기록</string>
+    <string name="sidestep_new_best">개인 최고 기록!</string>
+    <string name="sidestep_prev_best">개인 최고 기록: %1$.2f초</string>
+    <string name="sidestep_wrong_count">틀린 횟수: %1$d번</string>
+    <string name="sidestep_leaderboard_row">%1$d. %2$s  %3$.2f초</string>
+    <string name="sidestep_leaderboard_title">랭킹</string>
+    <string name="sidestep_btn_next">다음 사람</string>
+    <string name="sidestep_btn_main">메인으로</string>
+
+    <string name="sidestep_quit_message">지금 기록은 저장되지 않습니다. 그만할까요?</string>
+    <string name="sidestep_quit">그만하기</string>
+    <string name="sidestep_quit_cancel">계속하기</string>
+</resources>
