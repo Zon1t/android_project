@@ -69,6 +69,11 @@
             android:label="@string/colormatch_title" />
 
         <activity
+            android:name=".OverallResultActivity"
+            android:exported="false"
+            android:label="@string/overall_title" />
+
+        <activity
             android:name=".core.player.PlayerSetupActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
