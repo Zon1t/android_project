@@ -1,0 +1,30 @@
+<resources>
+    <string name="colorsequence_title">색깔 순서 기억하기</string>
+    <string name="colorsequence_rule">하나씩 보여주는 색을 외웠다가 같은 순서로 블록을 찍으세요. 맞히면 하나씩 늘어나고, 틀리면 바로 끝납니다.</string>
+
+    <string name="colorsequence_player_label">도전할 사람</string>
+    <string name="colorsequence_no_players">먼저 플레이어를 등록해 주세요.</string>
+    <string name="colorsequence_stopped">화면을 벗어나 게임을 취소했습니다.</string>
+    <string name="colorsequence_btn_players">플레이어 등록하기</string>
+    <string name="colorsequence_btn_start">시작</string>
+
+    <string name="colorsequence_unknown_tag">색깔 블록이 아닙니다.</string>
+    <string name="colorsequence_watch">순서를 기억하세요</string>
+    <string name="colorsequence_input">순서대로 찍으세요</string>
+    <string name="colorsequence_length">%1$d개</string>
+    <string name="colorsequence_progress">%1$d / %2$d</string>
+
+    <string name="colorsequence_result">%1$s 기록</string>
+    <string name="colorsequence_score">%1$d개</string>
+    <string name="colorsequence_new_best">개인 최고 기록!</string>
+    <string name="colorsequence_prev_best">개인 최고 기록: %1$d개</string>
+    <string name="colorsequence_answer">%1$d번째 정답은 %2$s, 찍은 색은 %3$s입니다.</string>
+    <string name="colorsequence_leaderboard_row">%1$d. %2$s  %3$d개</string>
+    <string name="colorsequence_leaderboard_title">랭킹</string>
+    <string name="colorsequence_btn_next">다음 사람</string>
+    <string name="colorsequence_btn_main">메인으로</string>
+
+    <string name="colorsequence_quit_message">지금 기록은 저장되지 않습니다. 그만할까요?</string>
+    <string name="colorsequence_quit">그만하기</string>
+    <string name="colorsequence_quit_cancel">계속하기</string>
+</resources>

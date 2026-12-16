@@ -2,8 +2,12 @@ package com.example.minigames;
 
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.game.shuttlerun.ShuttleRunActivity;
+import com.example.minigames.game.colorsequence.ColorSequenceActivity;
+import com.example.minigames.game.colorsequence.ColorSequenceConfig;
 import com.example.minigames.game.curling.CurlingActivity;
 import com.example.minigames.game.curling.CurlingConfig;
+import com.example.minigames.game.sidestep.SideStepActivity;
+import com.example.minigames.game.sidestep.SideStepConfig;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -31,6 +35,8 @@ public final class GameCatalog {
         // 게임이 생기면 여기에 games.add(...) 한 줄씩 추가한다.
         games.add(new GameInfo("shuttlerun", R.string.shuttlerun_title, ShuttleRunActivity.class, ScoreOrder.LOWER_IS_BETTER));
         games.add(new GameInfo(CurlingConfig.GAME_ID, R.string.curling_title, CurlingActivity.class, ScoreOrder.HIGHER_IS_BETTER));
+        games.add(new GameInfo(SideStepConfig.GAME_ID, R.string.sidestep_title, SideStepActivity.class, ScoreOrder.LOWER_IS_BETTER));
+        games.add(new GameInfo(ColorSequenceConfig.GAME_ID, R.string.colorsequence_title, ColorSequenceActivity.class, ScoreOrder.HIGHER_IS_BETTER));
         return Collections.unmodifiableList(games);
     }
 

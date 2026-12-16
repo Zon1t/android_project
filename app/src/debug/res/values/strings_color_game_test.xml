@@ -1,0 +1,4 @@
+<resources>
+    <string name="color_test_label">색깔 게임 테스트</string>
+    <string name="color_test_guide">태그 없이 화면 아래 색 버튼으로 게임을 해 봅니다. 기록은 실제 랭킹과 따로 저장됩니다.</string>
+</resources>

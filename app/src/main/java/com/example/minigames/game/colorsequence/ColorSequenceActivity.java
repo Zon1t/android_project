@@ -1,0 +1,363 @@
+package com.example.minigames.game.colorsequence;
+
+import android.content.Intent;
+import android.graphics.Color;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.widget.ArrayAdapter;
+
+import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.example.minigames.R;
+import com.example.minigames.core.nfc.ColorBlock;
+import com.example.minigames.core.nfc.NfcReader;
+import com.example.minigames.core.nfc.NfcStatus;
+import com.example.minigames.core.player.Player;
+import com.example.minigames.core.player.PlayerSetupActivity;
+import com.example.minigames.core.player.PlayerStore;
+import com.example.minigames.core.ranking.RankingStore;
+import com.example.minigames.core.ranking.ScoreOrder;
+import com.example.minigames.core.ranking.ScoreRecord;
+import com.example.minigames.databinding.ActivityColorsequenceBinding;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * 색깔 순서 기억하기 화면. 하나씩 보여주는 색을 외웠다가 같은 순서로 블록을 찍는다.
+ *
+ * <p>진행: 준비(READY) → 보여주기(SHOWING) ↔ 찍기(INPUT) → 틀리면 RESULT → 다음 사람은 READY
+ * 문제 출제와 판정은 {@link ColorSequenceJudge}가 하고, 이 화면은 보여주기만 한다.
+ */
+public class ColorSequenceActivity extends AppCompatActivity {
+
+    private enum Phase { READY, SHOWING, INPUT, RESULT }
+
+    private static final int BEEP_VOLUME = 100;
+    private static final int BEEP_MS = 400;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final List<Player> players = new ArrayList<>();
+
+    private ActivityColorsequenceBinding binding;
+    private NfcReader reader;
+    private RankingStore rankingStore;
+    private OnBackPressedCallback quitGuard;
+
+    private Phase phase = Phase.READY;
+    private Player player;
+    private ColorSequenceJudge judge;
+    /** 화면을 벗어나 게임을 취소했는지. 돌아왔을 때 취소 안내가 지워지지 않게 한다. */
+    private boolean interrupted;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        binding = ActivityColorsequenceBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
+
+        reader = new NfcReader(this, this::onTag);
+        rankingStore = new RankingStore(this);
+
+        binding.colorsequenceBtnPlayers.setOnClickListener(
+                view -> startActivity(new Intent(this, PlayerSetupActivity.class)));
+        binding.colorsequenceBtnStart.setOnClickListener(view -> startGame());
+        binding.colorsequenceBtnNext.setOnClickListener(view -> nextPlayer());
+        binding.colorsequenceBtnMain.setOnClickListener(view -> finish());
+
+        // 게임 중에 뒤로 가기가 눌려도 바로 끝나지 않게 한다.
+        quitGuard = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                confirmQuit();
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, quitGuard);
+
+        setPhase(Phase.READY);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (phase == Phase.READY && !interrupted) {
+            loadReady(); // 플레이어 등록 화면에서 돌아왔을 수 있다.
+        }
+        interrupted = false;
+        if (reader.getStatus() == NfcStatus.READY) {
+            reader.start(false); // 찍을 때 나는 시스템 소리가 "찍혔다"는 신호가 된다.
+        } else if (needsNfc()) {
+            reader.showNfcGuide();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        reader.stop();
+        if (isPlaying()) {
+            // 화면을 벗어나면 태그를 읽을 수 없으므로 이번 판은 취소한다. 기록도 남기지 않는다.
+            cancelGame();
+            binding.colorsequenceTextNotice.setText(R.string.colorsequence_stopped);
+            interrupted = true;
+        }
+        super.onPause();
+    }
+
+    // ---------- 개발용 화면에서 바꾸는 부분 ----------
+
+    /** NFC가 켜져 있어야 시작할 수 있는지. 버튼으로 해 보는 개발용 화면만 false로 바꾼다. */
+    boolean needsNfc() {
+        return true;
+    }
+
+    /** 기록을 저장할 이름. 개발용 화면의 기록이 실제 랭킹에 섞이지 않게 나눈다. */
+    String rankingId() {
+        return ColorSequenceConfig.GAME_ID;
+    }
+
+    // ---------- 준비 ----------
+
+    private void loadReady() {
+        int keep = binding.colorsequenceSpinnerPlayer.getSelectedItemPosition();
+        players.clear();
+        players.addAll(new PlayerStore(this).load().getPlayers());
+        List<String> names = new ArrayList<>();
+        for (Player p : players) {
+            names.add(p.getName());
+        }
+        ArrayAdapter<String> adapter =
+                new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.colorsequenceSpinnerPlayer.setAdapter(adapter);
+        if (keep >= 0 && keep < players.size()) {
+            binding.colorsequenceSpinnerPlayer.setSelection(keep);
+        }
+
+        boolean hasPlayers = !players.isEmpty();
+        show(binding.colorsequenceSpinnerPlayer, hasPlayers);
+        show(binding.colorsequenceBtnPlayers, !hasPlayers);
+        binding.colorsequenceBtnStart.setEnabled(hasPlayers);
+        binding.colorsequenceTextNotice.setText(
+                hasPlayers ? "" : getString(R.string.colorsequence_no_players));
+    }
+
+    /** 결과를 본 뒤 명단의 다음 사람을 골라 둔다. 마지막 사람이면 처음으로 돌아간다. */
+    private void nextPlayer() {
+        setPhase(Phase.READY);
+        loadReady();
+        int index = players.indexOf(player);
+        if (index >= 0) {
+            binding.colorsequenceSpinnerPlayer.setSelection((index + 1) % players.size());
+        }
+    }
+
+    // ---------- 게임 ----------
+
+    private void startGame() {
+        int index = binding.colorsequenceSpinnerPlayer.getSelectedItemPosition();
+        if (index < 0 || index >= players.size()) {
+            return;
+        }
+        if (needsNfc() && reader.getStatus() != NfcStatus.READY) {
+            reader.showNfcGuide();
+            return;
+        }
+        player = players.get(index);
+        binding.colorsequenceTextPlayer.setText(player.getName());
+        binding.colorsequenceTextWarning.setText("");
+        clearColor();
+        judge = new ColorSequenceJudge(new Random());
+        showSequence();
+    }
+
+    /** 순서를 보여주기 전에 잠깐 쉬어 준비할 시간을 준다. */
+    private void showSequence() {
+        setPhase(Phase.SHOWING);
+        binding.colorsequenceTextGuide.setText(R.string.colorsequence_watch);
+        binding.colorsequenceTextCount.setText(
+                getString(R.string.colorsequence_length, judge.getSequence().size()));
+        handler.postDelayed(() -> showColor(0), ColorSequenceConfig.BEFORE_SHOW_MS);
+    }
+
+    /** index번째 색부터 하나씩 켰다 끈다. 다 보여주면 찍을 차례가 된다. */
+    private void showColor(int index) {
+        if (index == judge.getSequence().size()) {
+            startInput();
+            return;
+        }
+        fillColor(judge.getSequence().get(index));
+        handler.postDelayed(this::clearColor, ColorSequenceConfig.SHOW_COLOR_MS);
+        handler.postDelayed(() -> showColor(index + 1),
+                ColorSequenceConfig.SHOW_COLOR_MS + ColorSequenceConfig.SHOW_GAP_MS);
+    }
+
+    private void startInput() {
+        setPhase(Phase.INPUT);
+        // 앞 문제에서 마지막으로 찍은 블록이 이번 문제의 첫 색일 수 있다.
+        reader.resetDuplicateFilter();
+        binding.colorsequenceTextGuide.setText(R.string.colorsequence_input);
+        showProgress();
+    }
+
+    // NfcReader가 UI 스레드에서 불러준다.
+    private void onTag(String tagId) {
+        if (phase != Phase.INPUT) {
+            return;
+        }
+        ColorBlock block = ColorBlock.fromTagId(tagId);
+        if (block == null) {
+            binding.colorsequenceTextWarning.setText(R.string.colorsequence_unknown_tag);
+            return;
+        }
+        onBlock(block);
+    }
+
+    void onBlock(ColorBlock block) {
+        if (phase != Phase.INPUT) {
+            return; // 순서를 보여주는 동안 찍은 것은 무시한다.
+        }
+        binding.colorsequenceTextWarning.setText("");
+        switch (judge.onBlock(block)) {
+            case CORRECT:
+                fillColor(block); // 무엇을 찍었는지 보여준다.
+                showProgress();
+                break;
+            case ROUND_CLEARED:
+                clearColor();
+                beep(ToneGenerator.TONE_PROP_ACK);
+                showSequence();
+                break;
+            case FAILED:
+                finishGame(block);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void showProgress() {
+        binding.colorsequenceTextCount.setText(getString(R.string.colorsequence_progress,
+                judge.getPosition(), judge.getSequence().size()));
+    }
+
+    private void fillColor(ColorBlock block) {
+        binding.colorsequenceTextColor.setBackgroundColor(block.getColor());
+        binding.colorsequenceTextColor.setTextColor(textColorOn(block));
+        binding.colorsequenceTextColor.setText(block.getNameRes());
+    }
+
+    private void clearColor() {
+        binding.colorsequenceTextColor.setBackgroundColor(Color.TRANSPARENT);
+        binding.colorsequenceTextColor.setText("");
+    }
+
+    // ---------- 결과 ----------
+
+    private void finishGame(ColorBlock tapped) {
+        beep(ToneGenerator.TONE_PROP_NACK);
+        long score = judge.getScore();
+        ColorBlock answer = judge.getSequence().get(judge.getPosition());
+
+        // 저장하기 전에 이전 최고 기록을 읽어 둬야 "새 기록"인지 알 수 있다.
+        ScoreRecord best = rankingStore.load(rankingId())
+                .getPersonalBest(player.getId(), ScoreOrder.HIGHER_IS_BETTER);
+        rankingStore.addRecord(rankingId(), player, score);
+
+        binding.colorsequenceTextResultPlayer.setText(
+                getString(R.string.colorsequence_result, player.getName()));
+        binding.colorsequenceTextResultScore.setText(
+                getString(R.string.colorsequence_score, score));
+        binding.colorsequenceTextAnswer.setText(getString(R.string.colorsequence_answer,
+                judge.getPosition() + 1, getString(answer.getNameRes()),
+                getString(tapped.getNameRes())));
+        binding.colorsequenceTextBest.setText(best == null || score > best.getValue()
+                ? getString(R.string.colorsequence_new_best)
+                : getString(R.string.colorsequence_prev_best, best.getValue()));
+        showLeaderboard();
+        setPhase(Phase.RESULT);
+    }
+
+    private void showLeaderboard() {
+        List<ScoreRecord> board = rankingStore.getLeaderboard(rankingId(), ScoreOrder.HIGHER_IS_BETTER);
+        StringBuilder text = new StringBuilder();
+        int count = Math.min(board.size(), ColorSequenceConfig.LEADERBOARD_SIZE);
+        for (int i = 0; i < count; i++) {
+            ScoreRecord record = board.get(i);
+            text.append(getString(R.string.colorsequence_leaderboard_row,
+                    i + 1, record.getPlayerName(), record.getValue()));
+            text.append('\n');
+        }
+        binding.colorsequenceTextLeaderboard.setText(text.toString().trim());
+    }
+
+    // ---------- 공통 ----------
+
+    private void setPhase(Phase next) {
+        phase = next;
+        show(binding.colorsequenceLayoutReady, next == Phase.READY);
+        show(binding.colorsequenceLayoutPlay, isPlaying());
+        show(binding.colorsequenceLayoutResult, next == Phase.RESULT);
+        quitGuard.setEnabled(isPlaying());
+        binding.getRoot().scrollTo(0, 0);
+    }
+
+    private boolean isPlaying() {
+        return phase == Phase.SHOWING || phase == Phase.INPUT;
+    }
+
+    private void cancelGame() {
+        handler.removeCallbacksAndMessages(null);
+        setPhase(Phase.READY);
+        loadReady();
+    }
+
+    private void confirmQuit() {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.colorsequence_quit_message)
+                .setPositiveButton(R.string.colorsequence_quit, (dialog, which) -> {
+                    if (isPlaying()) { // 창이 떠 있는 동안 게임이 끝났을 수 있다.
+                        cancelGame();
+                    }
+                })
+                .setNegativeButton(R.string.colorsequence_quit_cancel, null)
+                .show();
+    }
+
+    private static void show(View view, boolean visible) {
+        view.setVisibility(visible ? View.VISIBLE : View.GONE);
+    }
+
+    /** 밝은 색 위에는 검은 글자, 어두운 색 위에는 흰 글자. */
+    private static int textColorOn(ColorBlock block) {
+        return ColorUtils.calculateLuminance(block.getColor()) > 0.4 ? Color.BLACK : Color.WHITE;
+    }
+
+    private void beep(int toneType) {
+        try {
+            ToneGenerator tone = new ToneGenerator(AudioManager.STREAM_MUSIC, BEEP_VOLUME);
+            tone.startTone(toneType, BEEP_MS);
+            // 게임을 취소해도 소리 장치는 꼭 돌려줘야 하므로 handler 대신 화면에 맡긴다.
+            binding.getRoot().postDelayed(tone::release, BEEP_MS * 2L);
+        } catch (RuntimeException e) {
+            // 소리를 낼 수 없는 상태여도 게임은 계속한다.
+        }
+    }
+}

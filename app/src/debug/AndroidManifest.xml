@@ -24,6 +24,29 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".debug.ColorGameTestActivity"
+            android:exported="true"
+            android:label="@string/color_test_label"
+            android:taskAffinity="com.example.minigames.debug.color">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".game.sidestep.SideStepButtonActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/sidestep_title" />
+
+        <activity
+            android:name=".game.colorsequence.ColorSequenceButtonActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/colorsequence_title" />
     </application>
 
 </manifest>
