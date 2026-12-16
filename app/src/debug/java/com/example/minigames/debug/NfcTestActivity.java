@@ -3,6 +3,7 @@ package com.example.minigames.debug;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.WindowManager;
 
 import androidx.activity.EdgeToEdge;
@@ -12,6 +13,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.minigames.R;
+import com.example.minigames.core.nfc.ColorBlock;
 import com.example.minigames.core.nfc.NfcReader;
 import com.example.minigames.core.nfc.NfcStatus;
 import com.example.minigames.databinding.ActivityNfcTestBinding;
@@ -27,6 +29,8 @@ import java.util.ArrayDeque;
 public class NfcTestActivity extends AppCompatActivity {
 
     private static final int MAX_LOG_LINES = 10;
+    // PC의 Android Studio Logcat에서 "NfcTest"로 걸러 보면 찍은 태그 ID를 복사할 수 있다.
+    private static final String LOG_TAG = "NfcTest";
 
     private ActivityNfcTestBinding binding;
     private NfcReader reader;
@@ -81,12 +85,16 @@ public class NfcTestActivity extends AppCompatActivity {
     // NfcReader가 UI 스레드에서 불러주므로 바로 화면을 바꾼다.
     private void onTagRead(String tagId) {
         readCount++;
+        // 색깔 블록이면 색 이름을 같이 보여준다. 스티커가 맞는 블록에 붙었는지 확인할 수 있다.
+        ColorBlock block = ColorBlock.fromTagId(tagId);
+        String label = block == null ? tagId : tagId + " " + getString(block.getNameRes());
+        Log.i(LOG_TAG, "tag " + label);
         double seconds = (SystemClock.elapsedRealtime() - startedAt) / 1000.0;
-        logLines.addFirst(getString(R.string.nfc_test_log_line, seconds, tagId));
+        logLines.addFirst(getString(R.string.nfc_test_log_line, seconds, label));
         if (logLines.size() > MAX_LOG_LINES) {
             logLines.removeLast();
         }
-        binding.nfcTestLastTag.setText(tagId);
+        binding.nfcTestLastTag.setText(label);
         showCountAndLog();
     }
 
