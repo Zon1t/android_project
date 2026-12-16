@@ -40,13 +40,28 @@
                 android:text="@string/curling_players_title"
                 android:textAppearance="?attr/textAppearanceTitleMedium" />
 
+            <!-- 다른 게임처럼 드롭다운에서 고른다. 고를 때마다 아래 목록 맨 뒤에 붙는다. -->
+            <Spinner
+                android:id="@+id/curling_spinner_player"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="48dp" />
+
+            <!-- 고른 순서대로 "1번 종협"이 코드에서 들어간다. 누르면 빠진다. -->
+            <LinearLayout
+                android:id="@+id/curling_list_players"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="vertical" />
+
             <TextView
                 android:id="@+id/curling_text_players"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:lineSpacingExtra="4dp"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+                android:textAppearance="?attr/textAppearanceBodyMedium" />
 
             <Button
                 android:id="@+id/curling_btn_players"

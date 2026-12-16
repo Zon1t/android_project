@@ -37,4 +37,41 @@ public class CurlingGameTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new CurlingGame(Collections.singletonList(first)));
     }
+
+    @Test
+    public void 건너뛴_사람은_기록_없이_다음_차례로_넘어간다() {
+        Player third = new Player(3, "다");
+        CurlingGame game = new CurlingGame(Arrays.asList(first, second, third));
+        game.register(-80);
+        game.skip(); // 나 건너뜀
+        assertEquals(third, game.getCurrentPlayer());
+        assertEquals(3, game.getTurnNumber());
+        game.register(-60);
+
+        assertTrue(game.isFinished());
+        assertEquals(2, game.getRanking().size());
+        assertEquals(third, game.getRanking().get(0).getPlayer());
+        assertEquals(first, game.getRanking().get(1).getPlayer());
+    }
+
+    @Test
+    public void 마지막_사람을_건너뛰면_끝나고_던진_사람만_남는다() {
+        CurlingGame game = new CurlingGame(Arrays.asList(first, second));
+        game.register(-70);
+        game.skip();
+
+        assertTrue(game.isFinished());
+        assertEquals(1, game.getRanking().size());
+        assertEquals(first, game.getRanking().get(0).getPlayer());
+        assertThrows(IllegalStateException.class, game::skip);
+    }
+
+    @Test
+    public void 모두_건너뛰면_기록이_없다() {
+        CurlingGame game = new CurlingGame(Arrays.asList(first, second));
+        game.skip();
+        game.skip();
+        assertTrue(game.isFinished());
+        assertTrue(game.getRanking().isEmpty());
+    }
 }

@@ -49,6 +49,8 @@ public class ShuttleRunActivity extends AppCompatActivity {
     private RankingStore rankingStore;
     // 이 게임 화면에 들어온 시각. "라운드 전체 취소"는 이 뒤에 세운 기록을 지운다.
     private long roundStartedAt;
+    // 그만두기 창. 떠 있는 동안에는 태그를 받지 않아서, 창을 띄운 채 마지막 태그를 찍어도 기록되지 않는다.
+    private AlertDialog quitDialog;
     private OnBackPressedCallback quitGuard;
 
     private final List<Player> players = new ArrayList<>();
@@ -132,6 +134,9 @@ public class ShuttleRunActivity extends AppCompatActivity {
 
     // NfcReader가 UI 스레드에서 불러준다.
     private void onTag(String tagId) {
+        if (isQuitDialogShowing()) {
+            return; // 그만두기 창이 떠 있는 동안 찍은 태그는 세지 않는다.
+        }
         long now = SystemClock.elapsedRealtime();
         if (phase == Phase.READY) {
             Player selected = selectedPlayer();
@@ -266,9 +271,9 @@ public class ShuttleRunActivity extends AppCompatActivity {
         binding.shuttlerunTextLeaderboard.setText(text.toString());
     }
 
-    // 이번 판만 그만두거나, 이번 라운드(이 화면에 들어온 뒤)의 기록을 모두 지운다.
+    // 지금까지만 기록하고 멈추거나, 이번 라운드(이 화면에 들어온 뒤)의 기록을 모두 지운다.
     private void confirmQuit() {
-        new AlertDialog.Builder(this)
+        quitDialog = new AlertDialog.Builder(this)
                 .setMessage(R.string.shuttlerun_quit_message)
                 .setPositiveButton(R.string.shuttlerun_quit, (dialog, which) -> {
                     setPhase(Phase.READY);
@@ -281,6 +286,10 @@ public class ShuttleRunActivity extends AppCompatActivity {
                 })
                 .setNegativeButton(R.string.shuttlerun_quit_cancel, null)
                 .show();
+    }
+
+    private boolean isQuitDialogShowing() {
+        return quitDialog != null && quitDialog.isShowing();
     }
 
     // ---------- 공통 ----------
