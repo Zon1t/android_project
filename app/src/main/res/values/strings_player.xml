@@ -2,6 +2,7 @@
     <string name="player_setup_title">플레이어 등록</string>
     <string name="player_setup_hint">이름</string>
     <string name="player_setup_btn_add">추가</string>
+    <string name="player_setup_btn_done">완료</string>
     <string name="player_setup_count">%1$d / %2$d명</string>
     <string name="player_setup_empty">아직 등록한 플레이어가 없습니다</string>
     <string name="player_setup_delete_title">삭제할까요?</string>

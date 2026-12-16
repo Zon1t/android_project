@@ -60,6 +60,8 @@ public class PlayerSetupActivity extends AppCompatActivity {
         binding.playerSetupInput.setFilters(new InputFilter[]{
                 new InputFilter.LengthFilter(PlayerConfig.MAX_NAME_LENGTH)});
         binding.playerSetupBtnAdd.setOnClickListener(v -> addPlayer());
+        // 들어온 화면(메인, 게임)으로 돌아간다. 돌아간 화면은 onResume에서 명단을 다시 읽는다.
+        binding.playerSetupBtnDone.setOnClickListener(v -> finish());
         // 키보드의 완료 버튼으로도 추가한다.
         binding.playerSetupInput.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {

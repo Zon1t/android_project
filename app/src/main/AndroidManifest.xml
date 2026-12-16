@@ -49,6 +49,11 @@
             android:label="@string/shuttlerun_title" />
 
         <activity
+            android:name=".core.nfc.ColorBlockSetupActivity"
+            android:exported="false"
+            android:label="@string/nfc_block_setup_title" />
+
+        <activity
             android:name=".core.player.PlayerSetupActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
