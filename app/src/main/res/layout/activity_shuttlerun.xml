@@ -158,10 +158,17 @@
                 android:textAppearance="?attr/textAppearanceBodyLarge" />
 
             <Button
-                android:id="@+id/shuttlerun_btn_next"
+                android:id="@+id/shuttlerun_btn_overall"
+                style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
+                android:text="@string/overall_btn_open" />
+
+            <Button
+                android:id="@+id/shuttlerun_btn_next"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:text="@string/shuttlerun_btn_next" />
 
             <Button

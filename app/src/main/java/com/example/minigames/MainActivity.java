@@ -38,6 +38,7 @@ public class MainActivity extends AppCompatActivity {
 
         binding.mainBtnPlayers.setOnClickListener(
                 v -> startActivity(new Intent(this, PlayerSetupActivity.class)));
+        binding.mainBtnOverall.setOnClickListener(v -> OverallResultActivity.open(this));
 
         showGames();
     }
