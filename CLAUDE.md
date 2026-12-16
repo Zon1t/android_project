@@ -45,8 +45,8 @@ app/src/main/java/com/example/minigames/
 
 | 담당 | 공통 모듈 | 게임 |
 | --- | --- | --- |
-| A (Zon1t) | `core/beacon`, `core/permission` | 컬링, 반응속도 테스트, 높이뛰기(실험) |
-| B (이름: ____) | `core/nfc`, `core/player`, `core/ranking`, 메인 화면 | 왕복 달리기, 색깔 맞추기, 기억력 테스트 |
+| A (Zon1t) | `core/beacon`, `core/permission` | 컬링, 카드 사이드 스텝, 색깔 순서 기억하기 |
+| B (이름: ____) | `core/nfc`, `core/player`, `core/ranking`, 메인 화면 | 왕복 달리기, 색깔 맞추기 |
 
 제작 아이템, 공통 파일 담당, 단계별 진행 순서는 [docs/roles.md](docs/roles.md)에 있다.
 
@@ -179,7 +179,7 @@ git push -u origin feat/curling
 
 | 상황 | 요청 예시 |
 | --- | --- |
-| 새 게임 | "반응속도 테스트를 만들 거야. 기획을 읽고 구현 계획부터 보여줘" |
+| 새 게임 | "카드 사이드 스텝을 만들 거야. 기획을 읽고 구현 계획부터 보여줘" |
 | 기능 추가 | "컬링에 라운드별 점수 합산을 추가하고 판정 로직 테스트도 써줘" |
 | 버그 | "태그를 한 번 찍었는데 두 번 인식돼. 로그는 이거야: ..." |
 | 리뷰 | "이 브랜치를 main과 비교해서 버그 위주로 리뷰해줘" |
