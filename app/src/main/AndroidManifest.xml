@@ -18,13 +18,6 @@
     <uses-permission android:name="android.permission.NFC" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
-    <!-- Android 11 이상에서 음성 안내(TTS) 엔진을 찾으려면 필요하다. -->
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>
-    </queries>
-
     <application
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
@@ -54,12 +47,6 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:exported="false"
             android:label="@string/shuttlerun_title" />
-
-        <activity
-            android:name=".game.mafia.MafiaActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
-            android:exported="false"
-            android:label="@string/mafia_title" />
 
         <activity
             android:name=".core.player.PlayerSetupActivity"
