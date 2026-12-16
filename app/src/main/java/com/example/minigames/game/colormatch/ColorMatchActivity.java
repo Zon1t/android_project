@@ -19,13 +19,16 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.minigames.OverallResultActivity;
 import com.example.minigames.R;
+import com.example.minigames.core.help.GameHelp;
 import com.example.minigames.core.nfc.ColorBlock;
 import com.example.minigames.core.nfc.NfcReader;
 import com.example.minigames.core.nfc.NfcStatus;
 import com.example.minigames.core.player.Player;
 import com.example.minigames.core.player.PlayerSetupActivity;
 import com.example.minigames.core.player.PlayerStore;
+import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
+import com.example.minigames.core.ranking.ReplayConfirm;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
 import com.example.minigames.databinding.ActivityColormatchBinding;
@@ -52,8 +55,8 @@ public class ColorMatchActivity extends AppCompatActivity {
     private ActivityColormatchBinding binding;
     private NfcReader reader;
     private RankingStore rankingStore;
-    // 이 게임 화면에 들어온 시각. "라운드 전체 취소"는 이 뒤에 세운 기록을 지운다.
-    private long roundStartedAt;
+    // 이번 라운드. 이 화면에 들어올 때 시작한다. 기록을 저장하고, "라운드 전체 취소"로 되돌린다.
+    private GameRound round;
     // 그만두기 창. 떠 있는 동안에는 태그를 받지 않고, 그사이 끝난 판은 창을 닫을 때까지 저장을 미룬다.
     private AlertDialog quitDialog;
     private boolean finishPending;
@@ -65,6 +68,8 @@ public class ColorMatchActivity extends AppCompatActivity {
     private ColorMatchGame game;
     private Player challenger;
     private int countdownLeft;
+    /** 화면을 벗어나 게임을 취소했는지. 돌아왔을 때 취소 안내가 지워지지 않게 한다. */
+    private boolean interrupted;
 
     // 게임 중 남은 시간을 고치고, 시간이 끝났는지 확인한다.
     private final Runnable tick = new Runnable() {
@@ -114,15 +119,16 @@ public class ColorMatchActivity extends AppCompatActivity {
 
         reader = new NfcReader(this, this::onTag);
         rankingStore = new RankingStore(this);
-        roundStartedAt = System.currentTimeMillis();
+        round = new GameRound(rankingStore, ColorMatchConfig.GAME_ID);
         tone = createTone();
 
         long seconds = ColorMatchConfig.DURATION_MS / ONE_SECOND_MS;
         binding.colormatchTextRule.setText(Html.fromHtml(
                 getString(R.string.colormatch_rule, (int) seconds), Html.FROM_HTML_MODE_LEGACY));
+        binding.colormatchBtnHelp.setOnClickListener(v -> showHelp());
         binding.colormatchBtnRegisterPlayers.setOnClickListener(
                 v -> startActivity(new Intent(this, PlayerSetupActivity.class)));
-        binding.colormatchBtnStart.setOnClickListener(v -> startCountdown());
+        binding.colormatchBtnStart.setOnClickListener(v -> startOrAskReplay());
         binding.colormatchBtnNext.setOnClickListener(v -> nextChallenger());
         binding.colormatchBtnOverall.setOnClickListener(
                 v -> OverallResultActivity.open(this, challenger.getId()));
@@ -144,9 +150,10 @@ public class ColorMatchActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         // 플레이어 등록 화면에서 돌아왔을 수 있으니 명단을 다시 읽는다.
-        if (phase == Phase.READY) {
+        if (phase == Phase.READY && !interrupted) {
             loadPlayers();
         }
+        interrupted = false;
         if (reader.getStatus() == NfcStatus.READY) {
             reader.start(true); // 시스템 소리 대신 정답/오답 소리를 직접 낸다.
         } else {
@@ -157,6 +164,17 @@ public class ColorMatchActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         reader.stop();
+        if (phase == Phase.COUNTDOWN || phase == Phase.PLAYING) {
+            // 화면을 벗어나면 태그를 읽을 수 없으므로 이번 판은 취소한다. 기록도 남기지 않는다.
+            finishPending = false;
+            if (quitDialog != null) {
+                quitDialog.dismiss();
+            }
+            setPhase(Phase.READY);
+            loadPlayers();
+            show(binding.colormatchTextStopped, true);
+            interrupted = true;
+        }
         super.onPause();
     }
 
@@ -202,6 +220,11 @@ public class ColorMatchActivity extends AppCompatActivity {
 
     // ---------- 준비 ----------
 
+    private void showHelp() {
+        GameHelp.show(this, R.string.colormatch_title, getString(R.string.colormatch_help,
+                ColorMatchConfig.COUNTDOWN_SECONDS, ColorMatchConfig.DURATION_MS / ONE_SECOND_MS));
+    }
+
     private void loadPlayers() {
         int keep = binding.colormatchSpinnerPlayer.getSelectedItemPosition();
         players.clear();
@@ -223,6 +246,7 @@ public class ColorMatchActivity extends AppCompatActivity {
         show(binding.colormatchSpinnerPlayer, hasPlayers);
         show(binding.colormatchBtnStart, hasPlayers);
         show(binding.colormatchTextNoPlayers, !hasPlayers);
+        show(binding.colormatchTextStopped, false);
         show(binding.colormatchBtnRegisterPlayers, !hasPlayers);
     }
 
@@ -245,6 +269,17 @@ public class ColorMatchActivity extends AppCompatActivity {
     }
 
     // ---------- 게임 ----------
+
+    /** 이미 기록이 있는 사람이면 다시 할지 먼저 묻는다. */
+    private void startOrAskReplay() {
+        Player selected = selectedPlayer();
+        if (selected != null
+                && rankingStore.load(ColorMatchConfig.GAME_ID).hasRecord(selected.getId())) {
+            ReplayConfirm.show(this, selected.getName(), this::startCountdown);
+        } else {
+            startCountdown();
+        }
+    }
 
     private void startCountdown() {
         challenger = selectedPlayer();
@@ -295,10 +330,10 @@ public class ColorMatchActivity extends AppCompatActivity {
         beep(ToneGenerator.TONE_PROP_BEEP2, TONE_END_MS);
         int score = game.getScore();
 
-        // 저장하기 전에 이전 최고 기록을 읽어 둬야 "새 기록"인지 알 수 있다.
+        // 저장하면 이전 기록이 사라지므로 먼저 읽어 둔다.
         ScoreRecord prevBest = rankingStore.load(ColorMatchConfig.GAME_ID)
                 .getPersonalBest(challenger.getId(), ScoreOrder.HIGHER_IS_BETTER);
-        rankingStore.addRecord(ColorMatchConfig.GAME_ID, challenger, score);
+        round.record(challenger, score);
 
         binding.colormatchTextResultPlayer.setText(
                 getString(R.string.colormatch_result, challenger.getName()));
@@ -333,7 +368,7 @@ public class ColorMatchActivity extends AppCompatActivity {
         binding.colormatchTextLeaderboard.setText(text.toString());
     }
 
-    // 지금까지만 기록하고 멈추거나, 이번 라운드(이 화면에 들어온 뒤)의 기록을 모두 지운다.
+    // 지금까지만 기록하고 멈추거나, 이번 라운드(이 화면에 들어온 뒤)의 기록을 모두 취소한다.
     private void confirmQuit() {
         quitDialog = new AlertDialog.Builder(this)
                 .setMessage(R.string.colormatch_quit_message)
@@ -344,7 +379,7 @@ public class ColorMatchActivity extends AppCompatActivity {
                 })
                 .setNeutralButton(R.string.colormatch_quit_round, (dialog, which) -> {
                     finishPending = false;
-                    rankingStore.removeRecordsSince(ColorMatchConfig.GAME_ID, roundStartedAt);
+                    round.cancel();
                     setPhase(Phase.READY);
                     loadPlayers();
                 })
@@ -370,6 +405,7 @@ public class ColorMatchActivity extends AppCompatActivity {
         stopTimers();
         boolean inGame = next == Phase.COUNTDOWN || next == Phase.PLAYING;
         show(binding.colormatchLayoutReady, next == Phase.READY);
+        show(binding.colormatchBtnHelp, next == Phase.READY);
         show(binding.colormatchLayoutPlaying, inGame);
         show(binding.colormatchLayoutResult, next == Phase.RESULT);
         quitGuard.setEnabled(inGame);

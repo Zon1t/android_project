@@ -3,8 +3,8 @@ package com.example.minigames.core.ranking;
 /**
  * 한 판의 기록. 만든 뒤에는 바뀌지 않는다.
  *
- * <p>플레이어는 번호(playerId)로 구분한다. 이름도 함께 저장해서,
- * 나중에 명단에서 지운 플레이어라도 랭킹에는 이름이 그대로 보이게 한다.
+ * <p>플레이어는 번호(playerId)로 구분한다. 이름은 기록할 때의 이름이고,
+ * 순위표에는 명단의 지금 이름이 나온다({@link RankingStore#getLeaderboard}).
  */
 public final class ScoreRecord {
 

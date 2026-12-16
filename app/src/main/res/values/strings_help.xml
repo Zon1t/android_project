@@ -1,0 +1,5 @@
+<resources>
+    <string name="help_title">%1$s 방법</string>
+    <string name="help_button">게임 방법 보기</string>
+    <string name="help_close">확인</string>
+</resources>

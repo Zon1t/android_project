@@ -5,6 +5,7 @@ import android.text.InputFilter;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.ArrayAdapter;
+import android.widget.EditText;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
@@ -16,12 +17,13 @@ import androidx.core.view.WindowInsetsCompat;
 import com.example.minigames.R;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.databinding.ActivityPlayerSetupBinding;
+import com.example.minigames.databinding.DialogPlayerEditBinding;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 플레이어 등록 화면. 이름을 입력해 추가하고, 목록에서 이름을 누르면 지운다.
+ * 플레이어 등록 화면. 이름을 입력해 추가하고, 목록에서 이름을 누르면 이름을 바꾸거나 지운다.
  * 바뀔 때마다 바로 저장하므로 따로 저장 버튼이 없다.
  */
 public class PlayerSetupActivity extends AppCompatActivity {
@@ -55,7 +57,7 @@ public class PlayerSetupActivity extends AppCompatActivity {
         adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, new ArrayList<>());
         binding.playerSetupList.setAdapter(adapter);
         binding.playerSetupList.setOnItemClickListener(
-                (parent, view, position, id) -> confirmDelete(shown.get(position)));
+                (parent, view, position, id) -> showEdit(shown.get(position)));
 
         // 글자 수 제한은 PlayerConfig 값을 따른다.
         binding.playerSetupInput.setFilters(new InputFilter[]{
@@ -87,6 +89,34 @@ public class PlayerSetupActivity extends AppCompatActivity {
         }
     }
 
+    /** 이름을 바꾸거나 지우는 창. */
+    private void showEdit(Player player) {
+        DialogPlayerEditBinding view = DialogPlayerEditBinding.inflate(getLayoutInflater());
+        EditText input = view.playerEditInput;
+        input.setFilters(new InputFilter[]{
+                new InputFilter.LengthFilter(PlayerConfig.MAX_NAME_LENGTH)});
+        input.setText(player.getName());
+        input.setSelection(input.length());
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.player_edit_title)
+                .setView(view.getRoot())
+                .setPositiveButton(R.string.player_edit_save, null)
+                .setNeutralButton(R.string.player_setup_delete_ok, (d, which) -> confirmDelete(player))
+                .setNegativeButton(R.string.player_setup_delete_cancel, null)
+                .show();
+        // 이름이 잘못됐을 때 창이 닫히지 않도록, 저장 버튼은 창을 띄운 뒤에 따로 연결한다.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            PlayerRoster.AddResult result = roster.rename(player.getId(), input.getText().toString());
+            if (result == PlayerRoster.AddResult.OK) {
+                store.save(roster);
+                refresh();
+                dialog.dismiss();
+            } else {
+                input.setError(errorText(result));
+            }
+        });
+    }
+
     private void confirmDelete(Player player) {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.player_setup_delete_title)
@@ -113,6 +143,7 @@ public class PlayerSetupActivity extends AppCompatActivity {
         binding.playerSetupCount.setText(
                 getString(R.string.player_setup_count, roster.size(), PlayerConfig.MAX_PLAYERS));
         binding.playerSetupEmpty.setVisibility(shown.isEmpty() ? View.VISIBLE : View.GONE);
+        binding.playerSetupEditHint.setVisibility(shown.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private String errorText(PlayerRoster.AddResult result) {
