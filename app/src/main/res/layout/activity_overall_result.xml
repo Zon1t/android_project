@@ -20,13 +20,6 @@
             android:textAppearance="?attr/textAppearanceHeadlineMedium" />
 
         <TextView
-            android:id="@+id/overall_text_rule"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-        <TextView
             android:id="@+id/overall_text_empty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -41,12 +34,17 @@
             android:layout_marginTop="16dp"
             android:layout_weight="1">
 
-            <!-- 플레이어마다 두 줄(등수와 합계, 게임별 점수)이 코드에서 이 안에 들어간다. -->
-            <LinearLayout
-                android:id="@+id/overall_list"
+            <!-- 사람이 많으면 옆으로 밀어서 본다. -->
+            <HorizontalScrollView
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:layout_height="wrap_content">
+
+                <!-- 칸은 사람(종합 순위순), 줄은 게임, 맨 아래 줄은 합계. 코드에서 채운다. -->
+                <TableLayout
+                    android:id="@+id/overall_table"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </HorizontalScrollView>
         </ScrollView>
 
         <Button

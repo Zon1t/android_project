@@ -47,6 +47,8 @@ public class ShuttleRunActivity extends AppCompatActivity {
     private ActivityShuttlerunBinding binding;
     private NfcReader reader;
     private RankingStore rankingStore;
+    // 이 게임 화면에 들어온 시각. "라운드 전체 취소"는 이 뒤에 세운 기록을 지운다.
+    private long roundStartedAt;
     private OnBackPressedCallback quitGuard;
 
     private final List<Player> players = new ArrayList<>();
@@ -77,6 +79,7 @@ public class ShuttleRunActivity extends AppCompatActivity {
 
         reader = new NfcReader(this, this::onTag);
         rankingStore = new RankingStore(this);
+        roundStartedAt = System.currentTimeMillis();
 
         binding.shuttlerunTextRule.setText(
                 getString(R.string.shuttlerun_rule, ShuttleRunConfig.TOTAL_TAPS));
@@ -263,10 +266,16 @@ public class ShuttleRunActivity extends AppCompatActivity {
         binding.shuttlerunTextLeaderboard.setText(text.toString());
     }
 
+    // 이번 판만 그만두거나, 이번 라운드(이 화면에 들어온 뒤)의 기록을 모두 지운다.
     private void confirmQuit() {
         new AlertDialog.Builder(this)
                 .setMessage(R.string.shuttlerun_quit_message)
                 .setPositiveButton(R.string.shuttlerun_quit, (dialog, which) -> {
+                    setPhase(Phase.READY);
+                    loadPlayers();
+                })
+                .setNeutralButton(R.string.shuttlerun_quit_round, (dialog, which) -> {
+                    rankingStore.removeRecordsSince(ShuttleRunConfig.GAME_ID, roundStartedAt);
                     setPhase(Phase.READY);
                     loadPlayers();
                 })

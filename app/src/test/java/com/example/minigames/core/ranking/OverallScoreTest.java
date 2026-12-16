@@ -56,12 +56,12 @@ public class OverallScoreTest {
     }
 
     @Test
-    public void notPlayed_isZero_andOthersKeepFullScale() {
-        // 4명 중 2명만 했어도 1등은 4점이다.
+    public void scaleIsParticipantCount_notRosterSize() {
+        // 4명 등록, 2명만 했으면 1등 2점, 2등 1점. 안 한 사람은 0점.
         List<ScoreRecord> board = Arrays.asList(rec(C, 5), rec(A, 3));
         List<OverallScore.Row> rows = OverallScore.calculate(FOUR, Collections.singletonList(board));
-        assertEquals(4, rowOf(rows, C).getGamePoints(0));
-        assertEquals(3, rowOf(rows, A).getGamePoints(0));
+        assertEquals(2, rowOf(rows, C).getGamePoints(0));
+        assertEquals(1, rowOf(rows, A).getGamePoints(0));
         assertEquals(0, rowOf(rows, B).getGamePoints(0));
         assertEquals(0, rowOf(rows, D).getGamePoints(0));
     }
@@ -72,8 +72,8 @@ public class OverallScoreTest {
         ScoreRecord ghost = new ScoreRecord(99, "예은", 100, 0);
         List<ScoreRecord> board = Arrays.asList(ghost, rec(A, 50), rec(B, 40));
         Map<Integer, Integer> points = OverallScore.gamePoints(FOUR, board);
-        assertEquals(4, (int) points.get(A.getId()));
-        assertEquals(3, (int) points.get(B.getId()));
+        assertEquals(2, (int) points.get(A.getId()));
+        assertEquals(1, (int) points.get(B.getId()));
         assertNull(points.get(99));
     }
 
@@ -108,5 +108,13 @@ public class OverallScoreTest {
             }
         }
         throw new AssertionError("no row for " + p);
+    }
+
+    @Test
+    public void addingPlayerWhoHasNotPlayed_doesNotChangePoints() {
+        List<ScoreRecord> board = Arrays.asList(rec(A, 10), rec(B, 8));
+        Map<Integer, Integer> before = OverallScore.gamePoints(Arrays.asList(A, B), board);
+        Map<Integer, Integer> after = OverallScore.gamePoints(Arrays.asList(A, B, C), board);
+        assertEquals(before, after);
     }
 }

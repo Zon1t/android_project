@@ -6,7 +6,7 @@
     <string name="player_setup_count">%1$d / %2$d명</string>
     <string name="player_setup_empty">아직 등록한 플레이어가 없습니다</string>
     <string name="player_setup_delete_title">삭제할까요?</string>
-    <string name="player_setup_delete_message">%1$s 님을 명단에서 지웁니다.</string>
+    <string name="player_setup_delete_message">%1$s 님을 명단에서 지웁니다. 이 사람의 게임 기록도 모두 함께 지워집니다.</string>
     <string name="player_setup_delete_ok">삭제</string>
     <string name="player_setup_delete_cancel">취소</string>
     <string name="player_setup_error_empty">이름을 입력해 주세요</string>

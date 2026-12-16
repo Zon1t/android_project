@@ -14,10 +14,11 @@ import java.util.Map;
  *
  * <p>규칙 (docs/planning.md 3장 D):
  * <ul>
- *   <li>플레이어가 N명이면 1등 N점, 2등 N-1점, ..., N등 1점</li>
+ *   <li>그 게임 참가자가 N명이면 1등 N점, 2등 N-1점, ..., N등 1점. 참가자는 지금 명단에서 그 게임 기록이 있는 사람이다.
+ *       사람을 새로 등록해도 아직 안 한 게임의 점수는 바뀌지 않는다</li>
  *   <li>아직 안 한 게임은 0점</li>
  *   <li>게임마다 그 사람의 가장 좋은 기록 하나만 쓴다</li>
- *   <li>기록이 같으면 같은 등수, 같은 점수. 그다음 등수는 건너뛴다. 예: 4명 중 공동 1등 2명이면 4, 4, 2, 1점</li>
+ *   <li>기록이 같으면 같은 등수, 같은 점수. 그다음 등수는 건너뛴다. 예: 참가자 4명 중 공동 1등 2명이면 4, 4, 2, 1점</li>
  *   <li>지금 명단에 있는 플레이어만 센다. 지운 플레이어의 기록은 빠진다</li>
  * </ul>
  */
@@ -101,7 +102,13 @@ public final class OverallScore {
      */
     static Map<Integer, Integer> gamePoints(List<Player> players, List<ScoreRecord> leaderboard) {
         Map<Integer, Integer> result = new HashMap<>();
-        int playerCount = players.size();
+        // 점수의 기준은 등록 인원이 아니라 이 게임 참가자 수다.
+        int participantCount = 0;
+        for (ScoreRecord record : leaderboard) {
+            if (isInRoster(players, record.getPlayerId())) {
+                participantCount++;
+            }
+        }
 
         int position = 0; // 지금 명단에 있는 사람만 센 순서
         int rank = 0;
@@ -115,7 +122,7 @@ public final class OverallScore {
                 rank = position; // 기록이 달라지면 등수를 지금 순서로 맞춘다 (동점 다음 등수는 건너뜀)
             }
             prevValue = record.getValue();
-            result.put(record.getPlayerId(), playerCount - rank + 1);
+            result.put(record.getPlayerId(), participantCount - rank + 1);
         }
         return result;
     }

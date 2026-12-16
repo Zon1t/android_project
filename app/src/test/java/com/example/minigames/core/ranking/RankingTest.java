@@ -80,4 +80,30 @@ public class RankingTest {
     public void leaderboard_empty_returnsEmptyList() {
         assertEquals(0, new Ranking().getLeaderboard(ScoreOrder.LOWER_IS_BETTER).size());
     }
+
+    @Test
+    public void removePlayer_removesOnlyThatPlayersRecords() {
+        Ranking ranking = new Ranking();
+        ranking.add(rec(1, "종협", 11, 1));
+        ranking.add(rec(2, "예은", 9, 2));
+        ranking.add(rec(1, "종협", 7, 3));
+
+        assertEquals(true, ranking.removePlayer(1));
+        assertEquals(1, ranking.size());
+        assertEquals("예은", ranking.getAll().get(0).getPlayerName());
+        assertEquals(false, ranking.removePlayer(1));
+    }
+
+    @Test
+    public void removeSince_removesOnlyNewerRecords() {
+        Ranking ranking = new Ranking();
+        ranking.add(rec(1, "종협", 11, 1_000));
+        ranking.add(rec(2, "승현", 9, 2_000));
+        ranking.add(rec(1, "종협", 7, 3_000));
+
+        assertEquals(true, ranking.removeSince(2_000));
+        assertEquals(1, ranking.size());
+        assertEquals(1_000, ranking.getAll().get(0).getRecordedAt());
+        assertEquals(false, ranking.removeSince(5_000));
+    }
 }
