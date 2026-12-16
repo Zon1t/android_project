@@ -5,7 +5,8 @@ import com.example.minigames.core.nfc.ColorBlock;
 /**
  * 색깔 맞추기 한 판. 시간, 점수, 지금 문제를 관리한다. 안드로이드에 의존하지 않아 단위 테스트로 확인한다.
  *
- * <p>정해진 시간 동안 글자 색과 같은 블록을 찍는다. 맞으면 1점, 틀리면 점수 없이 다음 문제로 넘어간다.
+ * <p>정해진 시간 동안 글자 색과 같은 블록을 찍는다. 맞으면 +1점, 틀리면 -1점이고 어느 쪽이든 다음 문제로 넘어간다.
+ * 아무 블록이나 마구 찍는 것을 막기 위해 감점한다. 점수는 0 아래로도 내려갈 수 있다.
  */
 final class ColorMatchGame {
 
@@ -20,7 +21,7 @@ final class ColorMatchGame {
     private final long durationMs;
     private long startedAt = -1;
     private ColorQuestion current;
-    private int score;
+    private int correctCount;
     private int wrongCount;
 
     ColorMatchGame(QuestionGenerator generator, long durationMs) {
@@ -31,7 +32,7 @@ final class ColorMatchGame {
     /** 시간을 시작하고 첫 문제를 낸다. {@code SystemClock.elapsedRealtime()} 값을 넣는다. */
     void start(long nowMs) {
         startedAt = nowMs;
-        score = 0;
+        correctCount = 0;
         wrongCount = 0;
         current = generator.next(null, null);
     }
@@ -43,7 +44,7 @@ final class ColorMatchGame {
         }
         boolean correct = tapped == current.ink;
         if (correct) {
-            score++;
+            correctCount++;
         } else {
             wrongCount++;
         }
@@ -71,8 +72,13 @@ final class ColorMatchGame {
         return current;
     }
 
+    /** 점수 = 맞힌 수 - 틀린 수. 랭킹에는 이 값을 저장한다. */
     int getScore() {
-        return score;
+        return correctCount - wrongCount;
+    }
+
+    int getCorrectCount() {
+        return correctCount;
     }
 
     int getWrongCount() {

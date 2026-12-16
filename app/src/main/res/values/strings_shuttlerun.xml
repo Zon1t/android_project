@@ -17,6 +17,7 @@
 
     <string name="shuttlerun_result">%1$s 기록</string>
     <string name="shuttlerun_new_best">개인 최고 기록!</string>
+    <string name="shuttlerun_first_record">첫 기록!</string>
     <string name="shuttlerun_prev_best">개인 최고 기록: %1$s초</string>
     <string name="shuttlerun_leaderboard_title">랭킹</string>
     <string name="shuttlerun_leaderboard_row">%1$d. %2$s  %3$s초</string>

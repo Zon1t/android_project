@@ -232,7 +232,9 @@ public class ShuttleRunActivity extends AppCompatActivity {
                 getString(R.string.shuttlerun_result, runner.getName()));
         binding.shuttlerunTextResultTime.setText(
                 getString(R.string.shuttlerun_time, TimeFormat.seconds(elapsed)));
-        if (prevBest == null || elapsed < prevBest.getValue()) {
+        if (prevBest == null) {
+            binding.shuttlerunTextBest.setText(R.string.shuttlerun_first_record);
+        } else if (elapsed < prevBest.getValue()) {
             binding.shuttlerunTextBest.setText(R.string.shuttlerun_new_best);
         } else {
             binding.shuttlerunTextBest.setText(getString(R.string.shuttlerun_prev_best,
