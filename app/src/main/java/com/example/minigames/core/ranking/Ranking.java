@@ -37,6 +37,34 @@ public class Ranking {
     }
 
     /**
+     * 이 시각 이후에 세운 기록을 모두 지운다. 지운 게 있으면 true. 라운드 전체를 취소할 때 쓴다.
+     *
+     * @param sinceMs {@code System.currentTimeMillis()} 값 (기록 시각과 같은 시계)
+     */
+    public boolean removeSince(long sinceMs) {
+        boolean removed = false;
+        for (int i = records.size() - 1; i >= 0; i--) {
+            if (records.get(i).getRecordedAt() >= sinceMs) {
+                records.remove(i);
+                removed = true;
+            }
+        }
+        return removed;
+    }
+
+    /** 이 플레이어의 기록을 모두 지운다. 지운 게 있으면 true. 플레이어를 명단에서 지울 때 쓴다. */
+    public boolean removePlayer(int playerId) {
+        boolean removed = false;
+        for (int i = records.size() - 1; i >= 0; i--) {
+            if (records.get(i).getPlayerId() == playerId) {
+                records.remove(i);
+                removed = true;
+            }
+        }
+        return removed;
+    }
+
+    /**
      * 순위표. 플레이어마다 가장 좋은 기록 하나만 골라 좋은 순서로 정렬한다.
      * 기록이 같으면 먼저 세운 사람이 앞선다.
      */

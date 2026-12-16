@@ -5,8 +5,9 @@ import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
-import android.widget.LinearLayout;
+import android.widget.TableRow;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
@@ -27,7 +28,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 종합 순위 화면. {@link GameCatalog}의 모든 게임 순위를 점수로 바꿔 더해 보여준다.
+ * 종합 순위 화면. {@link GameCatalog}의 모든 게임 순위를 점수로 바꿔 더해 표로 보여준다.
+ * 칸은 사람(종합 순위순), 줄은 게임이고 맨 아래 줄이 합계다. 아직 아무도 안 한 게임은 줄이 없다.
  * 계산은 {@link OverallScore}가 한다.
  *
  * <p>게임 결과 화면에서 여는 법 (방금 한 사람의 줄을 굵게 보여준다):
@@ -39,9 +41,11 @@ public class OverallResultActivity extends AppCompatActivity {
 
     private static final String EXTRA_PLAYER_ID = "playerId";
     private static final int NO_PLAYER = -1;
-    private static final int ROW_GAP_DP = 12;
-    private static final int TITLE_SP = 20;
-    private static final int DETAIL_SP = 14;
+    private static final int CELL_PADDING_H_DP = 12;
+    private static final int CELL_PADDING_V_DP = 10;
+    private static final int CELL_SP = 16;
+    // 합계 줄과 머리글 줄의 배경. 반투명 회색이라 밝은 테마와 어두운 테마 모두에서 보인다.
+    private static final int HEADER_ROW_COLOR = 0x22888888;
 
     private ActivityOverallResultBinding binding;
     private int highlightId;
@@ -82,11 +86,8 @@ public class OverallResultActivity extends AppCompatActivity {
 
     private void refresh() {
         List<Player> players = new PlayerStore(this).load().getPlayers();
-        int count = players.size();
-        binding.overallTextRule.setText(getString(R.string.overall_rule, Math.max(count, 1),
-                Math.max(count - 1, 1)));
         binding.overallTextEmpty.setVisibility(players.isEmpty() ? View.VISIBLE : View.GONE);
-        binding.overallList.removeAllViews();
+        binding.overallTable.removeAllViews();
         if (players.isEmpty()) {
             return;
         }
@@ -96,38 +97,82 @@ public class OverallResultActivity extends AppCompatActivity {
         for (GameInfo game : GameCatalog.GAMES) {
             boards.add(store.getLeaderboard(game.getId(), game.getScoreOrder()));
         }
-        for (OverallScore.Row row : OverallScore.calculate(players, boards)) {
-            addRow(row);
-        }
+        showTable(OverallScore.calculate(players, boards));
     }
 
-    // 한 사람당 두 줄: "1위  예은  14점" / "왕복 달리기 4 · 컬링 3 · ..."
-    private void addRow(OverallScore.Row row) {
-        boolean highlight = row.getPlayer().getId() == highlightId;
-
-        TextView title = new TextView(this);
-        title.setText(getString(R.string.overall_row_title,
-                row.getRank(), row.getPlayer().getName(), row.getTotal()));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SP);
-        title.setTypeface(null, highlight ? Typeface.BOLD : Typeface.NORMAL);
-
-        StringBuilder detail = new StringBuilder();
-        for (int g = 0; g < GameCatalog.GAMES.size(); g++) {
-            if (g > 0) {
-                detail.append(getString(R.string.overall_detail_separator));
-            }
-            detail.append(getString(R.string.overall_row_detail,
-                    getString(GameCatalog.GAMES.get(g).getTitleRes()), row.getGamePoints(g)));
+    /**
+     * 표를 그린다.
+     * <pre>
+     *            1위   2위   3위
+     *            예은  지훈  민수
+     * 왕복 달리기   4     3     2
+     * 컬링         3     4     0
+     * ...
+     * 합계         7     7     2
+     * </pre>
+     */
+    private void showTable(List<OverallScore.Row> rows) {
+        TableRow header = new TableRow(this);
+        header.setBackgroundColor(HEADER_ROW_COLOR);
+        header.addView(cell(getString(R.string.overall_header_game), false, Gravity.START));
+        for (OverallScore.Row row : rows) {
+            header.addView(cell(getString(R.string.overall_header_player,
+                    row.getRank(), row.getPlayer().getName()), isHighlighted(row), Gravity.CENTER));
         }
-        TextView details = new TextView(this);
-        details.setText(detail.toString());
-        details.setTextSize(TypedValue.COMPLEX_UNIT_SP, DETAIL_SP);
+        binding.overallTable.addView(header);
 
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.topMargin = Math.round(ROW_GAP_DP * getResources().getDisplayMetrics().density);
-        binding.overallList.addView(title, params);
-        binding.overallList.addView(details);
+        for (int g = 0; g < GameCatalog.GAMES.size(); g++) {
+            if (!anyonePlayed(rows, g)) {
+                continue; // 아직 아무도 안 한 게임은 줄을 만들지 않는다.
+            }
+            TableRow line = new TableRow(this);
+            line.addView(cell(getString(GameCatalog.GAMES.get(g).getTitleRes()), false, Gravity.START));
+            for (OverallScore.Row row : rows) {
+                line.addView(cell(String.valueOf(row.getGamePoints(g)), isHighlighted(row),
+                        Gravity.CENTER));
+            }
+            binding.overallTable.addView(line);
+        }
+
+        TableRow total = new TableRow(this);
+        total.setBackgroundColor(HEADER_ROW_COLOR);
+        total.addView(cell(getString(R.string.overall_total), true, Gravity.START));
+        for (OverallScore.Row row : rows) {
+            total.addView(cell(String.valueOf(row.getTotal()), true, Gravity.CENTER));
+        }
+        binding.overallTable.addView(total);
+    }
+
+    // 기록이 있는 사람은 최소 1점이므로, 모두 0점이면 아무도 안 한 게임이다.
+    private static boolean anyonePlayed(List<OverallScore.Row> rows, int gameIndex) {
+        for (OverallScore.Row row : rows) {
+            if (row.getGamePoints(gameIndex) > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // 방금 게임을 한 사람의 칸은 굵게 보여준다.
+    private boolean isHighlighted(OverallScore.Row row) {
+        return row.getPlayer().getId() == highlightId;
+    }
+
+    private TextView cell(String text, boolean bold, int gravity) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, CELL_SP);
+        view.setTypeface(null, bold ? Typeface.BOLD : Typeface.NORMAL);
+        view.setGravity(gravity | Gravity.CENTER_VERTICAL);
+        view.setPadding(dp(CELL_PADDING_H_DP), dp(CELL_PADDING_V_DP),
+                dp(CELL_PADDING_H_DP), dp(CELL_PADDING_V_DP));
+        view.setLayoutParams(new TableRow.LayoutParams(
+                TableRow.LayoutParams.WRAP_CONTENT, TableRow.LayoutParams.MATCH_PARENT));
+        return view;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private void confirmClear() {

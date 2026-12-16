@@ -52,6 +52,8 @@ public class ColorMatchActivity extends AppCompatActivity {
     private ActivityColormatchBinding binding;
     private NfcReader reader;
     private RankingStore rankingStore;
+    // 이 게임 화면에 들어온 시각. "라운드 전체 취소"는 이 뒤에 세운 기록을 지운다.
+    private long roundStartedAt;
     private OnBackPressedCallback quitGuard;
     private ToneGenerator tone;
 
@@ -105,6 +107,7 @@ public class ColorMatchActivity extends AppCompatActivity {
 
         reader = new NfcReader(this, this::onTag);
         rankingStore = new RankingStore(this);
+        roundStartedAt = System.currentTimeMillis();
         tone = createTone();
 
         long seconds = ColorMatchConfig.DURATION_MS / ONE_SECOND_MS;
@@ -323,10 +326,16 @@ public class ColorMatchActivity extends AppCompatActivity {
         binding.colormatchTextLeaderboard.setText(text.toString());
     }
 
+    // 이번 판만 그만두거나, 이번 라운드(이 화면에 들어온 뒤)의 기록을 모두 지운다.
     private void confirmQuit() {
         new AlertDialog.Builder(this)
                 .setMessage(R.string.colormatch_quit_message)
                 .setPositiveButton(R.string.colormatch_quit, (dialog, which) -> {
+                    setPhase(Phase.READY);
+                    loadPlayers();
+                })
+                .setNeutralButton(R.string.colormatch_quit_round, (dialog, which) -> {
+                    rankingStore.removeRecordsSince(ColorMatchConfig.GAME_ID, roundStartedAt);
                     setPhase(Phase.READY);
                     loadPlayers();
                 })

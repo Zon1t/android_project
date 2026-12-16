@@ -14,6 +14,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.minigames.R;
+import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.databinding.ActivityPlayerSetupBinding;
 
 import java.util.ArrayList;
@@ -93,6 +94,8 @@ public class PlayerSetupActivity extends AppCompatActivity {
                 .setPositiveButton(R.string.player_setup_delete_ok, (dialog, which) -> {
                     roster.remove(player.getId());
                     store.save(roster);
+                    // 지운 사람의 기록이 랭킹에 남지 않도록 모든 게임에서 함께 지운다.
+                    new RankingStore(this).removePlayer(player.getId());
                     refresh();
                 })
                 .setNegativeButton(R.string.player_setup_delete_cancel, null)
