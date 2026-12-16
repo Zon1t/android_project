@@ -31,16 +31,17 @@ public class ColorMatchGameTest {
         game.start(1_000);
         assertEquals(AnswerResult.CORRECT, game.answer(game.getCurrent().ink, 2_000));
         assertEquals(1, game.getScore());
+        assertEquals(1, game.getCorrectCount());
         assertEquals(0, game.getWrongCount());
     }
 
     @Test
-    public void wrongAnswer_noScore_movesToNextQuestion() {
+    public void wrongAnswer_minusOne_movesToNextQuestion() {
         ColorMatchGame game = newGame();
         game.start(1_000);
         ColorQuestion before = game.getCurrent();
         assertEquals(AnswerResult.WRONG, game.answer(wrongFor(before), 2_000));
-        assertEquals(0, game.getScore());
+        assertEquals(-1, game.getScore());
         assertEquals(1, game.getWrongCount());
         assertTrue(before != game.getCurrent());
     }
@@ -82,5 +83,18 @@ public class ColorMatchGameTest {
         game.start(1_000);
         assertEquals(20_000, game.getRemainingMs(11_000));
         assertEquals(0, game.getRemainingMs(99_000));
+    }
+
+    @Test
+    public void score_isCorrectMinusWrong() {
+        ColorMatchGame game = newGame();
+        game.start(0);
+        game.answer(game.getCurrent().ink, 100);
+        game.answer(game.getCurrent().ink, 200);
+        game.answer(game.getCurrent().ink, 300);
+        game.answer(wrongFor(game.getCurrent()), 400);
+        assertEquals(3, game.getCorrectCount());
+        assertEquals(1, game.getWrongCount());
+        assertEquals(2, game.getScore());
     }
 }

@@ -291,8 +291,10 @@ public class ColorMatchActivity extends AppCompatActivity {
                 getString(R.string.colormatch_result, challenger.getName()));
         binding.colormatchTextResultScore.setText(getString(R.string.colormatch_result_score, score));
         binding.colormatchTextResultDetail.setText(getString(R.string.colormatch_result_detail,
-                score, game.getWrongCount()));
-        if (prevBest == null || score > prevBest.getValue()) {
+                game.getCorrectCount(), game.getWrongCount()));
+        if (prevBest == null) {
+            binding.colormatchTextBest.setText(R.string.colormatch_first_record);
+        } else if (score > prevBest.getValue()) {
             binding.colormatchTextBest.setText(R.string.colormatch_new_best);
         } else {
             binding.colormatchTextBest.setText(
