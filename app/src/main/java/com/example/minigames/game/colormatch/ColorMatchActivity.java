@@ -1,0 +1,378 @@
+package com.example.minigames.game.colormatch;
+
+import android.content.Intent;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.text.Html;
+import android.view.View;
+import android.widget.ArrayAdapter;
+
+import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.example.minigames.R;
+import com.example.minigames.core.nfc.ColorBlock;
+import com.example.minigames.core.nfc.NfcReader;
+import com.example.minigames.core.nfc.NfcStatus;
+import com.example.minigames.core.player.Player;
+import com.example.minigames.core.player.PlayerSetupActivity;
+import com.example.minigames.core.player.PlayerStore;
+import com.example.minigames.core.ranking.RankingStore;
+import com.example.minigames.core.ranking.ScoreOrder;
+import com.example.minigames.core.ranking.ScoreRecord;
+import com.example.minigames.databinding.ActivityColormatchBinding;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * 색깔 맞추기 화면. 글자의 뜻이 아니라 글자 색과 같은 색깔 블록을 찍는다.
+ *
+ * <p>진행: 준비(READY) → 시작 버튼 → 카운트다운(COUNTDOWN) → 게임(PLAYING) → 시간 끝 → 결과(RESULT)
+ * 판정은 {@link ColorMatchGame}이 하고, 이 화면은 보여주기만 한다.
+ */
+public class ColorMatchActivity extends AppCompatActivity {
+
+    private enum Phase { READY, COUNTDOWN, PLAYING, RESULT }
+
+    private static final int TONE_VOLUME = 100;
+    private static final int TONE_SHORT_MS = 120;
+    private static final int TONE_END_MS = 600;
+    private static final long ONE_SECOND_MS = 1_000;
+
+    private ActivityColormatchBinding binding;
+    private NfcReader reader;
+    private RankingStore rankingStore;
+    private OnBackPressedCallback quitGuard;
+    private ToneGenerator tone;
+
+    private final List<Player> players = new ArrayList<>();
+    private Phase phase = Phase.READY;
+    private ColorMatchGame game;
+    private Player challenger;
+    private int countdownLeft;
+
+    // 게임 중 남은 시간을 고치고, 시간이 끝났는지 확인한다.
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            long now = SystemClock.elapsedRealtime();
+            if (game.isOver(now)) {
+                finishGame();
+                return;
+            }
+            showStatus(now);
+            binding.getRoot().postDelayed(this, ColorMatchConfig.TIMER_TICK_MS);
+        }
+    };
+
+    // 3, 2, 1을 센 뒤 게임을 시작한다.
+    private final Runnable countdown = new Runnable() {
+        @Override
+        public void run() {
+            if (countdownLeft == 0) {
+                startGame();
+                return;
+            }
+            binding.colormatchTextWord.setText(String.valueOf(countdownLeft));
+            countdownLeft--;
+            binding.getRoot().postDelayed(this, ONE_SECOND_MS);
+        }
+    };
+
+    private final Runnable clearFeedback = () -> binding.colormatchTextFeedback.setText("");
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        binding = ActivityColormatchBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
+
+        reader = new NfcReader(this, this::onTag);
+        rankingStore = new RankingStore(this);
+        tone = createTone();
+
+        long seconds = ColorMatchConfig.DURATION_MS / ONE_SECOND_MS;
+        binding.colormatchTextRule.setText(Html.fromHtml(
+                getString(R.string.colormatch_rule, (int) seconds), Html.FROM_HTML_MODE_LEGACY));
+        binding.colormatchBtnRegisterPlayers.setOnClickListener(
+                v -> startActivity(new Intent(this, PlayerSetupActivity.class)));
+        binding.colormatchBtnStart.setOnClickListener(v -> startCountdown());
+        binding.colormatchBtnNext.setOnClickListener(v -> nextChallenger());
+        binding.colormatchBtnMain.setOnClickListener(v -> finish());
+
+        // 게임 중에 뒤로 가기가 눌려도 바로 끝나지 않게 한다.
+        quitGuard = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                confirmQuit();
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, quitGuard);
+
+        setPhase(Phase.READY);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 플레이어 등록 화면에서 돌아왔을 수 있으니 명단을 다시 읽는다.
+        if (phase == Phase.READY) {
+            loadPlayers();
+        }
+        if (reader.getStatus() == NfcStatus.READY) {
+            reader.start(true); // 시스템 소리 대신 정답/오답 소리를 직접 낸다.
+        } else {
+            reader.showNfcGuide();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        reader.stop();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopTimers();
+        if (tone != null) {
+            tone.release();
+        }
+        super.onDestroy();
+    }
+
+    // ---------- 태그 ----------
+
+    // NfcReader가 UI 스레드에서 불러준다.
+    private void onTag(String tagId) {
+        if (phase != Phase.PLAYING) {
+            return;
+        }
+        ColorBlock block = ColorBlock.fromTagId(tagId);
+        if (block == null) {
+            showFeedback(getString(R.string.colormatch_not_block), getColor(android.R.color.darker_gray));
+            return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        switch (game.answer(block, now)) {
+            case CORRECT:
+                beep(ToneGenerator.TONE_PROP_ACK, TONE_SHORT_MS);
+                showFeedback(getString(R.string.colormatch_correct), ColorBlock.GREEN.getColor());
+                showQuestion();
+                showStatus(now);
+                break;
+            case WRONG:
+                beep(ToneGenerator.TONE_PROP_NACK, TONE_SHORT_MS);
+                showFeedback(getString(R.string.colormatch_wrong), ColorBlock.RED.getColor());
+                showQuestion();
+                showStatus(now);
+                break;
+            default:
+                break; // 시간이 끝난 직후의 태그는 무시한다.
+        }
+    }
+
+    // ---------- 준비 ----------
+
+    private void loadPlayers() {
+        int keep = binding.colormatchSpinnerPlayer.getSelectedItemPosition();
+        players.clear();
+        players.addAll(new PlayerStore(this).load().getPlayers());
+
+        List<String> names = new ArrayList<>();
+        for (Player p : players) {
+            names.add(p.getName());
+        }
+        ArrayAdapter<String> adapter =
+                new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.colormatchSpinnerPlayer.setAdapter(adapter);
+        if (keep >= 0 && keep < players.size()) {
+            binding.colormatchSpinnerPlayer.setSelection(keep);
+        }
+
+        boolean hasPlayers = !players.isEmpty();
+        show(binding.colormatchSpinnerPlayer, hasPlayers);
+        show(binding.colormatchBtnStart, hasPlayers);
+        show(binding.colormatchTextNoPlayers, !hasPlayers);
+        show(binding.colormatchBtnRegisterPlayers, !hasPlayers);
+    }
+
+    private Player selectedPlayer() {
+        int index = binding.colormatchSpinnerPlayer.getSelectedItemPosition();
+        if (index < 0 || index >= players.size()) {
+            return null;
+        }
+        return players.get(index);
+    }
+
+    /** 결과를 본 뒤 명단의 다음 사람을 골라 둔다. 마지막 사람이면 처음으로 돌아간다. */
+    private void nextChallenger() {
+        setPhase(Phase.READY);
+        loadPlayers();
+        int index = players.indexOf(challenger);
+        if (index >= 0 && !players.isEmpty()) {
+            binding.colormatchSpinnerPlayer.setSelection((index + 1) % players.size());
+        }
+    }
+
+    // ---------- 게임 ----------
+
+    private void startCountdown() {
+        challenger = selectedPlayer();
+        if (challenger == null) {
+            return;
+        }
+        game = new ColorMatchGame(new QuestionGenerator(new Random()), ColorMatchConfig.DURATION_MS);
+        countdownLeft = ColorMatchConfig.COUNTDOWN_SECONDS;
+        setPhase(Phase.COUNTDOWN);
+        binding.colormatchTextWord.setTextColor(binding.colormatchTextPlayingPlayer.getCurrentTextColor());
+        binding.colormatchTextRemaining.setText(getString(R.string.colormatch_remaining,
+                formatSeconds(ColorMatchConfig.DURATION_MS)));
+        binding.colormatchTextScore.setText(getString(R.string.colormatch_score, 0));
+        binding.getRoot().post(countdown);
+    }
+
+    private void startGame() {
+        long now = SystemClock.elapsedRealtime();
+        game.start(now);
+        // 카운트다운 중에 찍은 태그가 첫 문제를 막지 않도록 중복 기록을 지운다.
+        reader.resetDuplicateFilter();
+        setPhase(Phase.PLAYING);
+        showQuestion();
+        showStatus(now);
+        binding.getRoot().post(tick);
+    }
+
+    private void showQuestion() {
+        ColorQuestion q = game.getCurrent();
+        binding.colormatchTextWord.setText(q.word.getNameRes());
+        binding.colormatchTextWord.setTextColor(q.ink.getColor());
+    }
+
+    private void showStatus(long now) {
+        binding.colormatchTextRemaining.setText(getString(R.string.colormatch_remaining,
+                formatSeconds(game.getRemainingMs(now))));
+        binding.colormatchTextScore.setText(getString(R.string.colormatch_score, game.getScore()));
+    }
+
+    private void showFeedback(String text, int color) {
+        binding.colormatchTextFeedback.setText(text);
+        binding.colormatchTextFeedback.setTextColor(color);
+        binding.getRoot().removeCallbacks(clearFeedback);
+        binding.getRoot().postDelayed(clearFeedback, ColorMatchConfig.FEEDBACK_MS);
+    }
+
+    private void finishGame() {
+        beep(ToneGenerator.TONE_PROP_BEEP2, TONE_END_MS);
+        int score = game.getScore();
+
+        // 저장하기 전에 이전 최고 기록을 읽어 둬야 "새 기록"인지 알 수 있다.
+        ScoreRecord prevBest = rankingStore.load(ColorMatchConfig.GAME_ID)
+                .getPersonalBest(challenger.getId(), ScoreOrder.HIGHER_IS_BETTER);
+        rankingStore.addRecord(ColorMatchConfig.GAME_ID, challenger, score);
+
+        binding.colormatchTextResultPlayer.setText(
+                getString(R.string.colormatch_result, challenger.getName()));
+        binding.colormatchTextResultScore.setText(getString(R.string.colormatch_result_score, score));
+        binding.colormatchTextResultDetail.setText(getString(R.string.colormatch_result_detail,
+                score, game.getWrongCount()));
+        if (prevBest == null || score > prevBest.getValue()) {
+            binding.colormatchTextBest.setText(R.string.colormatch_new_best);
+        } else {
+            binding.colormatchTextBest.setText(
+                    getString(R.string.colormatch_prev_best, (int) prevBest.getValue()));
+        }
+        showLeaderboard();
+        setPhase(Phase.RESULT);
+    }
+
+    private void showLeaderboard() {
+        List<ScoreRecord> board = rankingStore.getLeaderboard(
+                ColorMatchConfig.GAME_ID, ScoreOrder.HIGHER_IS_BETTER);
+        StringBuilder text = new StringBuilder();
+        int count = Math.min(board.size(), ColorMatchConfig.LEADERBOARD_SIZE);
+        for (int i = 0; i < count; i++) {
+            ScoreRecord r = board.get(i);
+            if (i > 0) {
+                text.append('\n');
+            }
+            text.append(getString(R.string.colormatch_leaderboard_row,
+                    i + 1, r.getPlayerName(), (int) r.getValue()));
+        }
+        binding.colormatchTextLeaderboard.setText(text.toString());
+    }
+
+    private void confirmQuit() {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.colormatch_quit_message)
+                .setPositiveButton(R.string.colormatch_quit, (dialog, which) -> {
+                    setPhase(Phase.READY);
+                    loadPlayers();
+                })
+                .setNegativeButton(R.string.colormatch_quit_cancel, null)
+                .show();
+    }
+
+    // ---------- 공통 ----------
+
+    private void setPhase(Phase next) {
+        phase = next;
+        stopTimers();
+        boolean inGame = next == Phase.COUNTDOWN || next == Phase.PLAYING;
+        show(binding.colormatchLayoutReady, next == Phase.READY);
+        show(binding.colormatchLayoutPlaying, inGame);
+        show(binding.colormatchLayoutResult, next == Phase.RESULT);
+        quitGuard.setEnabled(inGame);
+        binding.colormatchTextFeedback.setText("");
+        if (inGame) {
+            binding.colormatchTextPlayingPlayer.setText(
+                    getString(R.string.colormatch_playing_player, challenger.getName()));
+        }
+    }
+
+    private void stopTimers() {
+        binding.getRoot().removeCallbacks(tick);
+        binding.getRoot().removeCallbacks(countdown);
+        binding.getRoot().removeCallbacks(clearFeedback);
+    }
+
+    private static void show(View view, boolean visible) {
+        view.setVisibility(visible ? View.VISIBLE : View.GONE);
+    }
+
+    /** 12345ms → "12.4". 남은 시간이므로 올림해서 0.0초가 되기 전에 끝나 보이지 않게 한다. */
+    private static String formatSeconds(long ms) {
+        long tenths = (ms + 99) / 100;
+        return (tenths / 10) + "." + (tenths % 10);
+    }
+
+    private static ToneGenerator createTone() {
+        try {
+            return new ToneGenerator(AudioManager.STREAM_MUSIC, TONE_VOLUME);
+        } catch (RuntimeException e) {
+            return null; // 소리를 낼 수 없어도 게임은 계속한다.
+        }
+    }
+
+    private void beep(int toneType, int durationMs) {
+        if (tone != null) {
+            tone.startTone(toneType, durationMs);
+        }
+    }
+}
