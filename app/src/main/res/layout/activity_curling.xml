@@ -148,6 +148,14 @@
                 android:text="@string/curling_again" />
 
             <Button
+                android:id="@+id/curling_btn_overall"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/overall_btn_open" />
+
+            <Button
                 android:id="@+id/curling_btn_setup"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"

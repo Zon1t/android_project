@@ -16,6 +16,7 @@
 
     <string name="colorsequence_result">%1$s 기록</string>
     <string name="colorsequence_score">%1$d개</string>
+    <string name="colorsequence_first_record">첫 기록!</string>
     <string name="colorsequence_new_best">개인 최고 기록!</string>
     <string name="colorsequence_prev_best">개인 최고 기록: %1$d개</string>
     <string name="colorsequence_answer">%1$d번째 정답은 %2$s, 찍은 색은 %3$s입니다.</string>

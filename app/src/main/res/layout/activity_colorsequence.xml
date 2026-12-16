@@ -183,6 +183,13 @@
                 android:text="@string/colorsequence_btn_next" />
 
             <Button
+                android:id="@+id/colorsequence_btn_overall"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/overall_btn_open" />
+
+            <Button
                 android:id="@+id/colorsequence_btn_main"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="match_parent"

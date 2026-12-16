@@ -16,6 +16,7 @@
     <string name="sidestep_time">%1$.2f초</string>
 
     <string name="sidestep_result">%1$s 기록</string>
+    <string name="sidestep_first_record">첫 기록!</string>
     <string name="sidestep_new_best">개인 최고 기록!</string>
     <string name="sidestep_prev_best">개인 최고 기록: %1$.2f초</string>
     <string name="sidestep_wrong_count">틀린 횟수: %1$d번</string>

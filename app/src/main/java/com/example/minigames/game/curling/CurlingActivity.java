@@ -17,6 +17,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.minigames.OverallResultActivity;
 import com.example.minigames.R;
 import com.example.minigames.core.beacon.BeaconError;
 import com.example.minigames.core.beacon.BeaconScanner;
@@ -92,6 +93,8 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         binding.curlingBtnThrow.setOnClickListener(view -> startThrow());
         binding.curlingBtnRegister.setOnClickListener(view -> registerRecord());
         binding.curlingBtnAgain.setOnClickListener(view -> startGame());
+        // 여러 명이 함께 하는 게임이라 한 사람만 강조하지 않는다.
+        binding.curlingBtnOverall.setOnClickListener(view -> OverallResultActivity.open(this));
         binding.curlingBtnSetup.setOnClickListener(view -> showSetup());
 
         // 게임 중에 스톤을 만지다 뒤로 가기가 눌려도 기록이 사라지지 않게 한다.
