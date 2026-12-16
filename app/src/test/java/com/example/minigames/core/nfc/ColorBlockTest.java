@@ -1,6 +1,7 @@
 package com.example.minigames.core.nfc;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -30,5 +31,28 @@ public class ColorBlockTest {
         for (ColorBlock block : ColorBlock.values()) {
             assertTrue("같은 이름이 두 번 있음: " + block, names.add(block.getNameRes()));
         }
+    }
+
+    @Test
+    public void tagIdsAreAllDifferentAndLookLikeTagIds() {
+        Set<String> ids = new HashSet<>();
+        for (ColorBlock block : ColorBlock.values()) {
+            String id = block.getTagId();
+            assertTrue("태그 ID 형식이 이상함: " + block + " " + id, id.matches("[0-9A-F]{8,20}"));
+            assertTrue("같은 태그가 두 번 있음: " + block, ids.add(id));
+        }
+    }
+
+    @Test
+    public void fromTagId_findsEachBlock() {
+        for (ColorBlock block : ColorBlock.values()) {
+            assertEquals(block, ColorBlock.fromTagId(block.getTagId()));
+        }
+    }
+
+    @Test
+    public void fromTagId_unknownTag_isNull() {
+        assertNull(ColorBlock.fromTagId("04FFFFFFFFFFFF"));
+        assertNull(ColorBlock.fromTagId(""));
     }
 }

@@ -12,9 +12,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.example.minigames.core.nfc.ColorBlock;
-import com.example.minigames.core.nfc.ColorBlockSetupActivity;
-import com.example.minigames.core.nfc.ColorBlockStore;
 import com.example.minigames.core.player.PlayerSetupActivity;
 import com.example.minigames.core.player.PlayerStore;
 import com.example.minigames.databinding.ActivityMainBinding;
@@ -41,8 +38,6 @@ public class MainActivity extends AppCompatActivity {
 
         binding.mainBtnPlayers.setOnClickListener(
                 v -> startActivity(new Intent(this, PlayerSetupActivity.class)));
-        binding.mainBtnBlocks.setOnClickListener(
-                v -> startActivity(new Intent(this, ColorBlockSetupActivity.class)));
 
         showGames();
     }
@@ -53,9 +48,6 @@ public class MainActivity extends AppCompatActivity {
         // 등록 화면에서 돌아오면 인원 수가 바뀌었을 수 있으니 매번 다시 읽는다.
         int count = new PlayerStore(this).load().size();
         binding.mainBtnPlayers.setText(getString(R.string.main_btn_players, count));
-        int blocks = new ColorBlockStore(this).load().registeredCount();
-        binding.mainBtnBlocks.setText(
-                getString(R.string.main_btn_blocks, blocks, ColorBlock.values().length));
     }
 
     // GameCatalog의 게임마다 버튼을 하나씩 만든다. 게임이 없으면 안내 문구를 보여준다.

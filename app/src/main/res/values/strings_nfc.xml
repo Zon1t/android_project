@@ -15,20 +15,4 @@
     <string name="nfc_color_purple">보라</string>
     <string name="nfc_color_pink">분홍</string>
     <string name="nfc_color_black">검정</string>
-    <!-- 색깔 블록 등록 화면 (ColorBlockSetupActivity) -->
-    <string name="nfc_block_setup_title">색깔 블록 등록</string>
-    <string name="nfc_block_setup_desc">블록마다 붙은 태그를 이 폰에 한 번씩 알려줍니다. 폰마다 따로 등록해야 합니다. 다시 등록하려면 목록에서 색을 누르세요.</string>
-    <string name="nfc_block_setup_target">%1$s 블록을 찍어 주세요</string>
-    <string name="nfc_block_setup_done">8개 모두 등록했습니다</string>
-    <string name="nfc_block_setup_registered">등록됨</string>
-    <string name="nfc_block_setup_missing">미등록</string>
-    <string name="nfc_block_setup_saved">%1$s 등록 완료</string>
-    <string name="nfc_block_setup_already">이미 등록된 %1$s 블록입니다</string>
-    <string name="nfc_block_setup_used_by_other">이 태그는 이미 %1$s 블록입니다. %2$s 블록을 찍어 주세요</string>
-    <string name="nfc_block_setup_pick_color">다시 등록할 색을 목록에서 누르세요</string>
-    <string name="nfc_block_setup_btn_clear">모두 지우기</string>
-    <string name="nfc_block_setup_btn_done">완료</string>
-    <string name="nfc_block_setup_clear_message">등록한 8개 블록을 모두 지우고 처음부터 다시 등록합니다.</string>
-    <string name="nfc_block_setup_clear_ok">지우기</string>
-    <string name="nfc_block_setup_clear_cancel">취소</string>
 </resources>
