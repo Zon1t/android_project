@@ -27,6 +27,7 @@ import com.example.minigames.core.player.PlayerStore;
 import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.core.ranking.ReplayConfirm;
+import com.example.minigames.core.ranking.RoundExit;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
 import com.example.minigames.databinding.ActivityShuttlerunBinding;
@@ -53,6 +54,8 @@ public class ShuttleRunActivity extends AppCompatActivity {
     private RankingStore rankingStore;
     // 이번 라운드. 이 화면에 들어올 때 시작한다. 기록을 저장하고, "라운드 전체 취소"로 되돌린다.
     private GameRound round;
+    // "메인으로": 라운드를 끝낼지 묻고 이번 라운드 결과를 보여준 뒤 나간다.
+    private RoundExit roundExit;
     // 그만두기 창. 떠 있는 동안에는 태그를 받지 않아서, 창을 띄운 채 마지막 태그를 찍어도 기록되지 않는다.
     private AlertDialog quitDialog;
     // 게임 방법 창. 떠 있는 동안 태그를 찍어도 달리기가 시작되지 않게 한다.
@@ -60,6 +63,8 @@ public class ShuttleRunActivity extends AppCompatActivity {
     // 이미 한 사람에게 다시 할지 묻는 창과, 다시 하겠다고 한 사람의 번호.
     private AlertDialog replayDialog;
     private int replayPlayerId = NO_PLAYER;
+    // 달리는 중에 화면을 벗어나 판을 취소했으면, 돌아왔을 때 안내를 보여주려고 명단을 다시 읽지 않는다.
+    private boolean interrupted;
     private OnBackPressedCallback quitGuard;
 
     private final List<Player> players = new ArrayList<>();
@@ -91,6 +96,9 @@ public class ShuttleRunActivity extends AppCompatActivity {
         reader = new NfcReader(this, this::onTag);
         rankingStore = new RankingStore(this);
         round = new GameRound(rankingStore, ShuttleRunConfig.GAME_ID);
+        // 게임 중 그만두기(quitGuard)보다 먼저 만들어야 게임 중에는 quitGuard가 뒤로 가기를 받는다.
+        roundExit = new RoundExit(this, round, ScoreOrder.LOWER_IS_BETTER,
+                value -> getString(R.string.shuttlerun_time, TimeFormat.seconds(value)));
 
         binding.shuttlerunTextRule.setText(
                 getString(R.string.shuttlerun_rule, ShuttleRunConfig.TOTAL_TAPS));
@@ -100,7 +108,8 @@ public class ShuttleRunActivity extends AppCompatActivity {
         binding.shuttlerunBtnNext.setOnClickListener(v -> nextRunner());
         binding.shuttlerunBtnOverall.setOnClickListener(
                 v -> OverallResultActivity.open(this, runner.getId()));
-        binding.shuttlerunBtnMain.setOnClickListener(v -> finish());
+        binding.shuttlerunBtnMain.setOnClickListener(v -> roundExit.start());
+        binding.shuttlerunBtnExit.setOnClickListener(v -> roundExit.start());
 
         // 달리는 중에 뒤로 가기가 눌려도 바로 끝나지 않게 한다.
         quitGuard = new OnBackPressedCallback(false) {
@@ -118,9 +127,10 @@ public class ShuttleRunActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         // 플레이어 등록 화면에서 돌아왔을 수 있으니 명단을 다시 읽는다.
-        if (phase == Phase.READY) {
+        if (phase == Phase.READY && !interrupted) {
             loadPlayers();
         }
+        interrupted = false;
         if (reader.getStatus() == NfcStatus.READY) {
             reader.start(false); // 찍을 때 나는 시스템 소리가 "찍혔다"는 신호가 된다.
         } else {
@@ -131,6 +141,17 @@ public class ShuttleRunActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         reader.stop();
+        if (phase == Phase.RUNNING) {
+            // 화면을 벗어나면 태그를 읽을 수 없어 공정하게 잴 수 없으므로 이번 판은 취소하고 처음부터 다시 한다.
+            // 기록은 남기지 않는다. 고른 사람은 그대로 두어 출발 기둥을 찍으면 바로 다시 시작한다.
+            if (quitDialog != null) {
+                quitDialog.dismiss();
+            }
+            setPhase(Phase.READY);
+            loadPlayers();
+            show(binding.shuttlerunTextStopped, true);
+            interrupted = true;
+        }
         super.onPause();
     }
 
@@ -144,7 +165,8 @@ public class ShuttleRunActivity extends AppCompatActivity {
 
     // NfcReader가 UI 스레드에서 불러준다.
     private void onTag(String tagId) {
-        if (isShowing(quitDialog) || isShowing(helpDialog) || isShowing(replayDialog)) {
+        if (isShowing(quitDialog) || isShowing(helpDialog) || isShowing(replayDialog)
+                || roundExit.isShowing()) {
             return; // 창이 떠 있는 동안 찍은 태그는 세지 않는다.
         }
         long now = SystemClock.elapsedRealtime();
@@ -153,9 +175,8 @@ public class ShuttleRunActivity extends AppCompatActivity {
             if (selected == null) {
                 return; // 플레이어가 없으면 시작하지 않는다.
             }
-            if (selected.getId() != replayPlayerId
-                    && rankingStore.load(ShuttleRunConfig.GAME_ID).hasRecord(selected.getId())) {
-                // 이미 기록이 있는 사람이면 다시 할지 먼저 묻는다. 시간은 다시 찍을 때 시작한다.
+            if (selected.getId() != replayPlayerId && round.hasRecord(selected.getId())) {
+                // 이번 라운드에 이미 기록이 있는 사람이면 다시 할지 먼저 묻는다. 시간은 다시 찍을 때 시작한다.
                 replayDialog = ReplayConfirm.show(this, selected.getName(), () -> {
                     replayPlayerId = selected.getId();
                     reader.resetDuplicateFilter();
@@ -219,6 +240,7 @@ public class ShuttleRunActivity extends AppCompatActivity {
         boolean hasPlayers = !players.isEmpty();
         show(binding.shuttlerunSpinnerPlayer, hasPlayers);
         show(binding.shuttlerunBtnRegisterPlayers, !hasPlayers);
+        show(binding.shuttlerunTextStopped, false);
         binding.shuttlerunTextReady.setText(
                 hasPlayers ? R.string.shuttlerun_ready : R.string.shuttlerun_no_players);
     }
@@ -260,30 +282,19 @@ public class ShuttleRunActivity extends AppCompatActivity {
         long elapsed = judge.getElapsedMs(SystemClock.elapsedRealtime());
         beep();
 
-        // 저장하면 이전 기록이 사라지므로 먼저 읽어 둔다.
-        ScoreRecord prevBest = rankingStore.load(ShuttleRunConfig.GAME_ID)
-                .getPersonalBest(runner.getId(), ScoreOrder.LOWER_IS_BETTER);
         round.record(runner, elapsed);
 
         binding.shuttlerunTextResultPlayer.setText(
                 getString(R.string.shuttlerun_result, runner.getName()));
         binding.shuttlerunTextResultTime.setText(
                 getString(R.string.shuttlerun_time, TimeFormat.seconds(elapsed)));
-        if (prevBest == null) {
-            binding.shuttlerunTextBest.setText(R.string.shuttlerun_first_record);
-        } else if (elapsed < prevBest.getValue()) {
-            binding.shuttlerunTextBest.setText(R.string.shuttlerun_new_best);
-        } else {
-            binding.shuttlerunTextBest.setText(getString(R.string.shuttlerun_prev_best,
-                    TimeFormat.seconds(prevBest.getValue())));
-        }
         showLeaderboard();
         setPhase(Phase.RESULT);
     }
 
+    // 이번 라운드의 순위.
     private void showLeaderboard() {
-        List<ScoreRecord> board = rankingStore.getLeaderboard(
-                ShuttleRunConfig.GAME_ID, ScoreOrder.LOWER_IS_BETTER);
+        List<ScoreRecord> board = round.getLeaderboard(ScoreOrder.LOWER_IS_BETTER);
         StringBuilder text = new StringBuilder();
         int count = Math.min(board.size(), ShuttleRunConfig.LEADERBOARD_SIZE);
         for (int i = 0; i < count; i++) {

@@ -76,12 +76,32 @@
                 android:text="@string/shuttlerun_ready"
                 android:textAppearance="?attr/textAppearanceTitleLarge" />
 
+            <!-- 달리는 중에 화면을 벗어나 판을 취소했을 때만 보인다. -->
+            <TextView
+                android:id="@+id/shuttlerun_text_stopped"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:text="@string/shuttlerun_stopped"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:visibility="gone" />
+
             <Button
                 android:id="@+id/shuttlerun_btn_register_players"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="@string/shuttlerun_btn_register_players" />
+
+            <!-- 라운드를 끝내고 메인으로 간다. -->
+            <Button
+                android:id="@+id/shuttlerun_btn_exit"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/shuttlerun_btn_main" />
         </LinearLayout>
 
         <!-- 달리는 중 -->
@@ -154,12 +174,6 @@
                 android:fontFamily="monospace"
                 android:textAppearance="?attr/textAppearanceDisplayMedium" />
 
-            <TextView
-                android:id="@+id/shuttlerun_text_best"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
 
             <TextView
                 android:layout_width="match_parent"
