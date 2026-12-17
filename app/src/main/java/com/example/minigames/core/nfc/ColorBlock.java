@@ -21,7 +21,7 @@ public enum ColorBlock {
     GREEN(0xFF43A047, R.string.nfc_color_green, "04855D7AAC5E80"),
     BLUE(0xFF1E88E5, R.string.nfc_color_blue, "043D8B7AAC5E81"),
     PURPLE(0xFF8E24AA, R.string.nfc_color_purple, "04A1627AAC5E80"),
-    PINK(0xFFEC407A, R.string.nfc_color_pink, "04EA627AAC5E80"),
+    PINK(0xFFFE70BE, R.string.nfc_color_pink, "04EA627AAC5E80"),
     BLACK(0xFF212121, R.string.nfc_color_black, "044899EA2F4D81");
 
     private final int color;
