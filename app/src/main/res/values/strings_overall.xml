@@ -5,6 +5,7 @@
     <string name="overall_header_player">%1$d위\n%2$s</string>
     <string name="overall_total">합계</string>
     <string name="overall_btn_main">메인으로</string>
+    <string name="overall_btn_back">게임으로 돌아가기</string>
     <string name="overall_btn_clear">기록 모두 지우기</string>
     <string name="overall_clear_message">모든 게임의 기록을 지웁니다. 플레이어 명단은 그대로 남습니다. 시연 전에 연습 기록을 정리할 때 쓰세요.</string>
     <string name="overall_clear_ok">지우기</string>

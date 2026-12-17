@@ -94,6 +94,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
                 android:text="@string/curling_start" />
+
+            <!-- 라운드를 끝내고 메인으로 간다. -->
+            <Button
+                android:id="@+id/curling_btn_exit"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/curling_main" />
         </LinearLayout>
 
         <!-- 던지기 -->

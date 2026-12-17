@@ -3,4 +3,11 @@
     <string name="ranking_replay_message">%1$s 님은 이미 했습니다. 다시 하면 끝났을 때 새 기록으로 바뀌고, 지금 기록은 사라집니다.</string>
     <string name="ranking_replay_ok">다시 하기</string>
     <string name="ranking_replay_cancel">취소</string>
+
+    <string name="ranking_exit_message">현재 라운드를 종료하시겠습니까?</string>
+    <string name="ranking_exit_ok">종료</string>
+    <string name="ranking_exit_cancel">계속하기</string>
+    <string name="ranking_round_title">이번 라운드 결과</string>
+    <string name="ranking_round_row">%1$d. %2$s %3$s</string>
+    <string name="ranking_round_main">메인으로</string>
 </resources>

@@ -75,7 +75,11 @@ public class OverallResultActivity extends AppCompatActivity {
         });
 
         highlightId = getIntent().getIntExtra(EXTRA_PLAYER_ID, NO_PLAYER);
-        binding.overallBtnMain.setOnClickListener(v -> goToMain());
+        if (highlightId != NO_PLAYER) {
+            // 게임에서 열었으면 게임으로 돌아간다. 메인으로는 게임 화면에서 라운드를 끝내고 나간다.
+            binding.overallBtnMain.setText(R.string.overall_btn_back);
+        }
+        binding.overallBtnMain.setOnClickListener(v -> finish());
         binding.overallBtnClear.setOnClickListener(v -> confirmClear());
     }
 
@@ -189,13 +193,5 @@ public class OverallResultActivity extends AppCompatActivity {
                 })
                 .setNegativeButton(R.string.overall_clear_cancel, null)
                 .show();
-    }
-
-    // 게임 화면을 거쳐 왔어도 한 번에 메인으로 돌아간다.
-    private void goToMain() {
-        Intent intent = new Intent(this, MainActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        startActivity(intent);
-        finish();
     }
 }
