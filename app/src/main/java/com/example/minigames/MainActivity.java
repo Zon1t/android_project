@@ -1,25 +1,36 @@
 package com.example.minigames;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.minigames.core.player.PlayerSetupActivity;
 import com.example.minigames.core.player.PlayerStore;
+import com.example.minigames.core.ranking.RoundExit;
 import com.example.minigames.databinding.ActivityMainBinding;
 
 /** 게임 선택 화면. 게임 목록은 {@link GameCatalog}에서 읽어 버튼으로 만든다. */
 public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
+
+    // 라운드 알림(RoundReminder)에 쓰는 권한. 거부해도 알림만 안 뜨고 게임은 그대로 할 수 있다.
+    private final ActivityResultLauncher<String> notificationPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,11 +52,26 @@ public class MainActivity extends AppCompatActivity {
         binding.mainBtnOverall.setOnClickListener(v -> OverallResultActivity.open(this));
 
         showGames();
+        if (savedInstanceState == null) {
+            askNotificationPermission();
+        }
+    }
+
+    // 안드로이드 13부터는 알림을 띄우려면 허락을 받아야 한다. 게임 도중에 묻지 않도록 메인에서 묻는다.
+    // 두 번 거부하면 안드로이드가 더는 묻지 않는다.
+    private void askNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        // 라운드 도중에 앱을 완전히 닫았다면 알림이 남아 있을 수 있다.
+        RoundExit.dismissReminder(this);
         // 등록 화면에서 돌아오면 인원 수가 바뀌었을 수 있으니 매번 다시 읽는다.
         int count = new PlayerStore(this).load().size();
         binding.mainBtnPlayers.setText(getString(R.string.main_btn_players, count));

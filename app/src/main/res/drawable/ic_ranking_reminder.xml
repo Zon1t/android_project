@@ -1,0 +1,10 @@
+<!-- 라운드 알림 아이콘(깃발). 상태 바 아이콘은 모양만 쓰이고 색은 시스템이 정한다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6,3 L6,21 L8,21 L8,14 L19,14 L16,9 L19,4 L8,4 L8,3 Z" />
+</vector>

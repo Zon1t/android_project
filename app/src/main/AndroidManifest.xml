@@ -19,6 +19,8 @@
     <!-- 색깔 맞추기에서 태그를 찍을 때 진동한다. 설치할 때 자동으로 허용되는 권한이다. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <!-- 라운드 도중에 앱을 벗어나면 아직 안 한 사람을 알림으로 알려준다. 안드로이드 13부터 실행 중에 허락받는다. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="false"

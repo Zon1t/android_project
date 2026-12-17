@@ -10,4 +10,8 @@
     <string name="ranking_round_title">이번 라운드 결과</string>
     <string name="ranking_round_rank">%1$d등</string>
     <string name="ranking_round_main">메인으로</string>
+
+    <string name="ranking_reminder_channel">진행 중인 라운드</string>
+    <string name="ranking_reminder_title">%1$s 라운드가 아직 안 끝났어요</string>
+    <string name="ranking_reminder_text">아직 안 한 사람: %1$s</string>
 </resources>

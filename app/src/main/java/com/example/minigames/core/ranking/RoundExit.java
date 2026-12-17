@@ -1,5 +1,7 @@
 package com.example.minigames.core.ranking;
 
+import android.content.Context;
+
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -27,6 +29,8 @@ import java.util.function.LongFunction;
  *
  * <p>게임 중이 아닐 때의 뒤로 가기도 여기서 받아 똑같이 묻는다. 나중에 등록한 것이 먼저 불리므로,
  * 게임 중에는 quitGuard가 대신 받는다.
+ *
+ * <p>라운드를 끝내지 않고 앱을 벗어나면 {@link RoundReminder}가 아직 안 한 사람을 알림으로 알려준다.
  */
 public final class RoundExit {
 
@@ -46,12 +50,18 @@ public final class RoundExit {
         this.round = round;
         this.order = order;
         this.valueText = valueText;
+        RoundReminder.start(activity, round, order);
         activity.getOnBackPressedDispatcher().addCallback(activity, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 start();
             }
         });
+    }
+
+    /** 떠 있는 라운드 알림을 지운다. 메인 화면에 있으면 진행 중인 라운드가 없으므로 메인에서 부른다. */
+    public static void dismissReminder(@NonNull Context context) {
+        RoundReminder.dismiss(context);
     }
 
     /** "메인으로"를 눌렀을 때 부른다. 라운드를 끝낼지 묻는다. */
