@@ -1,7 +1,9 @@
 package com.example.minigames.game.sidestep;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.Bundle;
@@ -15,9 +17,7 @@ import android.widget.ArrayAdapter;
 import android.widget.GridLayout;
 import android.widget.TextView;
 
-import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
-import androidx.annotation.DimenRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.ColorUtils;
@@ -41,7 +41,10 @@ import com.example.minigames.core.ranking.RoundExit;
 import com.example.minigames.core.ranking.RoundRank;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
+import com.example.minigames.core.ui.BigText;
+import com.example.minigames.core.ui.ScreenBars;
 import com.example.minigames.databinding.ActivitySidestepBinding;
+import com.example.minigames.databinding.ItemSidestepCardBinding;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,8 +61,10 @@ public class SideStepActivity extends AppCompatActivity {
     private enum Phase { READY, COUNTDOWN, PLAYING, RESULT }
 
     private static final long SECOND_MS = 1_000;
-    /** 이미 찍은 색을 흐리게 보여줄 때의 진하기. */
-    private static final float DONE_ALPHA = 0.15f;
+    /** 이미 찍은 카드를 흐리게 보여줄 때 흰색을 섞는 비율. */
+    private static final float DONE_WHITE_RATIO = 0.62f;
+    /** 이보다 밝은 색 위에는 검은 글자를 쓴다. */
+    private static final double BRIGHT_LUMINANCE = 0.25;
 
     private static final int BEEP_VOLUME = 100;
     private static final int BEEP_MS = 400;
@@ -89,7 +94,7 @@ public class SideStepActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        ScreenBars.onWhite(this);
         binding = ActivitySidestepBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
@@ -186,7 +191,7 @@ public class SideStepActivity extends AppCompatActivity {
             names.add(p.getName());
         }
         ArrayAdapter<String> adapter =
-                new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
+                new ArrayAdapter<>(this, R.layout.item_player_spinner, names);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         binding.sidestepSpinnerPlayer.setAdapter(adapter);
         if (keep >= 0 && keep < players.size()) {
@@ -236,6 +241,7 @@ public class SideStepActivity extends AppCompatActivity {
         binding.sidestepTextPlayer.setText(player.getName());
         binding.sidestepTextWarning.setText("");
         binding.sidestepGridCourse.removeAllViews();
+        showCount(0);
         setPhase(Phase.COUNTDOWN);
         countDown(SideStepConfig.COUNTDOWN_SECONDS);
     }
@@ -297,48 +303,70 @@ public class SideStepActivity extends AppCompatActivity {
     }
 
     private void updateTimer() {
-        binding.sidestepTextTime.setText(getString(R.string.sidestep_time,
-                toSeconds(judge.getElapsedMs(SystemClock.elapsedRealtime()))));
+        binding.sidestepTextTime.setText(BigText.smallUnit(getString(R.string.sidestep_time,
+                toSeconds(judge.getElapsedMs(SystemClock.elapsedRealtime())))));
         handler.postDelayed(this::updateTimer, SideStepConfig.TIMER_TICK_MS);
     }
 
-    /** 찍어야 할 색을 한꺼번에 보여준다. 이미 찍은 색은 흐리게 한다. */
+    /** 찍어야 할 색을 카드로 한꺼번에 보여준다. 이미 찍은 카드는 흐리게 하고 체크 표시를 한다. */
     private void showCourse() {
+        int done = judge.getDoneCount();
+        showCount(done);
         binding.sidestepGridCourse.removeAllViews();
         for (int i = 0; i < colors.size(); i++) {
-            ColorBlock block = colors.get(i);
-            TextView cell = addCell(binding.sidestepGridCourse, block,
-                    R.dimen.sidestep_course_cell_height);
-            cell.setText(getString(R.string.sidestep_course_cell,
-                    i + 1, getString(block.getNameRes())));
-            cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
-            cell.setAlpha(i < judge.getDoneCount() ? DONE_ALPHA : 1f);
+            addCard(i + 1, colors.get(i), i < done, i == done);
         }
+    }
+
+    private void showCount(int done) {
+        binding.sidestepTextCount.setText(
+                getString(R.string.sidestep_count, done, SideStepConfig.COURSE_SIZE));
+    }
+
+    private void addCard(int number, ColorBlock block, boolean done, boolean now) {
+        ItemSidestepCardBinding card = ItemSidestepCardBinding.inflate(
+                getLayoutInflater(), binding.sidestepGridCourse, false);
+        int background = done
+                ? ColorUtils.blendARGB(block.getColor(), Color.WHITE, DONE_WHITE_RATIO)
+                : block.getColor();
+        int text = done ? Color.BLACK : textColorOn(block);
+        card.sidestepCard.setBackgroundTintList(ColorStateList.valueOf(background));
+        card.sidestepCardNumber.setText(String.valueOf(number));
+        card.sidestepCardNumber.setTextColor(text);
+        card.sidestepCardName.setText(block.getNameRes());
+        card.sidestepCardName.setTextColor(text);
+        show(card.sidestepCardDone, done);
+        show(card.sidestepCardNow, now);
+        if (now) {
+            card.getRoot().setBackgroundResource(R.drawable.bg_sidestep_now);
+        }
+        binding.sidestepGridCourse.addView(card.getRoot(), cellParams());
     }
 
     /** 이번 라운드에 블록을 바닥에 놓는 자리를 그림으로 안내한다. */
     private void showBlockLayout() {
         for (ColorBlock block : course.getLayout()) {
-            TextView cell = addCell(binding.sidestepGridLayout, block,
-                    R.dimen.sidestep_layout_cell_height);
+            TextView cell = new TextView(this);
             cell.setText(block.getNameRes());
-            cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            cell.setTypeface(null, Typeface.BOLD);
+            cell.setGravity(Gravity.CENTER);
+            cell.setBackgroundColor(block.getColor());
+            cell.setTextColor(textColorOn(block));
+            GridLayout.LayoutParams params = cellParams();
+            params.height = getResources().getDimensionPixelSize(R.dimen.sidestep_layout_cell_height);
+            int margin = getResources().getDimensionPixelSize(R.dimen.sidestep_cell_margin);
+            params.setMargins(margin, margin, margin, margin);
+            binding.sidestepGridLayout.addView(cell, params);
         }
     }
 
-    private TextView addCell(GridLayout grid, ColorBlock block, @DimenRes int height) {
-        TextView cell = new TextView(this);
-        cell.setGravity(Gravity.CENTER);
-        cell.setBackgroundColor(block.getColor());
-        cell.setTextColor(textColorOn(block));
+    /** 가로를 칸 수대로 똑같이 나눈다. 세로는 내용에 맞춘다. */
+    private static GridLayout.LayoutParams cellParams() {
         GridLayout.LayoutParams params = new GridLayout.LayoutParams(
                 GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
-        params.width = 0; // 가로는 칸 수대로 똑같이 나눈다.
-        params.height = getResources().getDimensionPixelSize(height);
-        int margin = getResources().getDimensionPixelSize(R.dimen.sidestep_cell_margin);
-        params.setMargins(margin, margin, margin, margin);
-        grid.addView(cell, params);
-        return cell;
+        params.width = 0;
+        return params;
     }
 
     // ---------- 결과 ----------
@@ -352,7 +380,7 @@ public class SideStepActivity extends AppCompatActivity {
         binding.sidestepTextResultPlayer.setText(
                 getString(R.string.sidestep_result, player.getName()));
         binding.sidestepTextResultTime.setText(
-                getString(R.string.sidestep_time, toSeconds(elapsedMs)));
+                BigText.smallUnit(getString(R.string.sidestep_time, toSeconds(elapsedMs))));
         binding.sidestepTextWrongCount.setText(
                 getString(R.string.sidestep_wrong_count, judge.getWrongCount()));
         showLeaderboard();
@@ -382,7 +410,6 @@ public class SideStepActivity extends AppCompatActivity {
     private void setPhase(Phase next) {
         phase = next;
         show(binding.sidestepLayoutReady, next == Phase.READY);
-        show(binding.sidestepBtnHelp, next == Phase.READY);
         show(binding.sidestepLayoutPlay, isPlaying());
         show(binding.sidestepLayoutResult, next == Phase.RESULT);
         quitGuard.setEnabled(isPlaying());
@@ -426,7 +453,8 @@ public class SideStepActivity extends AppCompatActivity {
 
     /** 밝은 색 위에는 검은 글자, 어두운 색 위에는 흰 글자. */
     private static int textColorOn(ColorBlock block) {
-        return ColorUtils.calculateLuminance(block.getColor()) > 0.4 ? Color.BLACK : Color.WHITE;
+        return ColorUtils.calculateLuminance(block.getColor()) > BRIGHT_LUMINANCE
+                ? Color.BLACK : Color.WHITE;
     }
 
     private void beep(int toneType) {

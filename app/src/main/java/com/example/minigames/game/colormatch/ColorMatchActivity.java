@@ -12,7 +12,6 @@ import android.text.Html;
 import android.view.View;
 import android.widget.ArrayAdapter;
 
-import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -36,6 +35,8 @@ import com.example.minigames.core.ranking.RoundExit;
 import com.example.minigames.core.ranking.RoundRank;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
+import com.example.minigames.core.ui.BigText;
+import com.example.minigames.core.ui.ScreenBars;
 import com.example.minigames.databinding.ActivityColormatchBinding;
 
 import java.util.ArrayList;
@@ -59,6 +60,10 @@ public class ColorMatchActivity extends AppCompatActivity {
     private static final long VIBRATE_CORRECT_MS = 40;
     private static final long VIBRATE_WRONG_MS = 150;
     private static final long ONE_SECOND_MS = 1_000;
+    private static final float REMAINING_UNIT_SIZE = 0.46f; // 남은 시간에서 "초"의 크기
+    // 흰 바탕에서 노란 글자가 잘 안 보여서, 노랑에만 두르는 그림자.
+    private static final float YELLOW_SHADOW_RADIUS = 6;
+    private static final int YELLOW_SHADOW_COLOR = 0x99000000;
 
     private ActivityColormatchBinding binding;
     private NfcReader reader;
@@ -118,7 +123,7 @@ public class ColorMatchActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        ScreenBars.onWhite(this);
         binding = ActivityColormatchBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
@@ -251,7 +256,7 @@ public class ColorMatchActivity extends AppCompatActivity {
             names.add(p.getName());
         }
         ArrayAdapter<String> adapter =
-                new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
+                new ArrayAdapter<>(this, R.layout.item_player_spinner, names);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         binding.colormatchSpinnerPlayer.setAdapter(adapter);
         if (keep >= 0 && keep < players.size()) {
@@ -305,9 +310,9 @@ public class ColorMatchActivity extends AppCompatActivity {
         countdownLeft = ColorMatchConfig.COUNTDOWN_SECONDS;
         setPhase(Phase.COUNTDOWN);
         binding.colormatchTextWord.setTextColor(binding.colormatchTextPlayingPlayer.getCurrentTextColor());
-        binding.colormatchTextRemaining.setText(getString(R.string.colormatch_remaining,
-                formatSeconds(ColorMatchConfig.DURATION_MS)));
-        binding.colormatchTextScore.setText(getString(R.string.colormatch_score, 0));
+        binding.colormatchTextWord.setShadowLayer(0, 0, 0, 0);
+        binding.colormatchBarRemaining.setMax((int) ColorMatchConfig.DURATION_MS);
+        showStatus(ColorMatchConfig.DURATION_MS, 0);
         binding.getRoot().post(countdown);
     }
 
@@ -326,12 +331,20 @@ public class ColorMatchActivity extends AppCompatActivity {
         ColorQuestion q = game.getCurrent();
         binding.colormatchTextWord.setText(q.word.getNameRes());
         binding.colormatchTextWord.setTextColor(q.ink.getColor());
+        binding.colormatchTextWord.setShadowLayer(
+                q.ink == ColorBlock.YELLOW ? YELLOW_SHADOW_RADIUS : 0, 0, 0, YELLOW_SHADOW_COLOR);
     }
 
     private void showStatus(long now) {
-        binding.colormatchTextRemaining.setText(getString(R.string.colormatch_remaining,
-                formatSeconds(game.getRemainingMs(now))));
-        binding.colormatchTextScore.setText(getString(R.string.colormatch_score, game.getScore()));
+        showStatus(game.getRemainingMs(now), game.getScore());
+    }
+
+    private void showStatus(long remainingMs, int score) {
+        binding.colormatchTextRemaining.setText(BigText.smallUnit(
+                getString(R.string.colormatch_remaining, formatSeconds(remainingMs)), REMAINING_UNIT_SIZE));
+        binding.colormatchBarRemaining.setProgress((int) remainingMs);
+        binding.colormatchTextScore.setText(
+                BigText.smallUnit(getString(R.string.colormatch_result_score, score)));
     }
 
     private void showFeedback(String text, int color) {
@@ -348,7 +361,8 @@ public class ColorMatchActivity extends AppCompatActivity {
 
         binding.colormatchTextResultPlayer.setText(
                 getString(R.string.colormatch_result, challenger.getName()));
-        binding.colormatchTextResultScore.setText(getString(R.string.colormatch_result_score, score));
+        binding.colormatchTextResultScore.setText(
+                BigText.smallUnit(getString(R.string.colormatch_result_score, score)));
         binding.colormatchTextResultDetail.setText(getString(R.string.colormatch_result_detail,
                 game.getCorrectCount(), game.getWrongCount()));
         showLeaderboard();
@@ -408,7 +422,6 @@ public class ColorMatchActivity extends AppCompatActivity {
         stopTimers();
         boolean inGame = next == Phase.COUNTDOWN || next == Phase.PLAYING;
         show(binding.colormatchLayoutReady, next == Phase.READY);
-        show(binding.colormatchBtnHelp, next == Phase.READY);
         show(binding.colormatchLayoutPlaying, inGame);
         show(binding.colormatchLayoutResult, next == Phase.RESULT);
         quitGuard.setEnabled(inGame);

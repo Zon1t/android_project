@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 단계(준비, 게임, 결과)마다 레이아웃이 하나씩 있고, 코드에서 하나만 보여준다. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -11,83 +12,69 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical"
-        android:padding="24dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:minHeight="48dp"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/colorsequence_title"
-                android:textAppearance="?attr/textAppearanceHeadlineMedium" />
-
-            <!-- 게임 방법. 준비 화면에서만 보인다. -->
-            <Button
-                android:id="@+id/colorsequence_btn_help"
-                style="?attr/materialIconButtonStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/help_button"
-                app:icon="@drawable/ic_help" />
-        </LinearLayout>
+        android:paddingHorizontal="22dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="20dp">
 
         <!-- 준비 -->
         <LinearLayout
             android:id="@+id/colorsequence_layout_ready"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipChildren="false"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/colorsequence_text_rule"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/colorsequence_rule"
-                android:textAppearance="?attr/textAppearanceBodyMedium" />
+            <LinearLayout style="@style/App.Header">
+
+                <TextView
+                    style="@style/App.HeaderText.Title"
+                    android:text="@string/colorsequence_title" />
+
+                <!-- 게임 방법 -->
+                <Button
+                    android:id="@+id/colorsequence_btn_help"
+                    style="@style/Widget.App.HelpButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/help_button" />
+            </LinearLayout>
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:text="@string/colorsequence_player_label"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
+                style="@style/App.Text"
+                android:layout_marginTop="16dp"
+                android:text="@string/colorsequence_rule" />
+
+            <TextView
+                style="@style/App.Text.Label"
+                android:layout_marginTop="28dp"
+                android:text="@string/colorsequence_player_label" />
 
             <Spinner
                 android:id="@+id/colorsequence_spinner_player"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:minHeight="48dp" />
+                style="@style/App.PlayerSpinner" />
 
             <TextView
                 android:id="@+id/colorsequence_text_notice"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+                style="@style/App.Text.Warning"
+                android:layout_marginTop="16dp" />
 
             <Button
                 android:id="@+id/colorsequence_btn_players"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:text="@string/colorsequence_btn_players" />
 
             <Button
                 android:id="@+id/colorsequence_btn_start"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="12dp"
                 android:text="@string/colorsequence_btn_start" />
 
             <!-- 라운드를 끝내고 메인으로 간다. -->
@@ -96,7 +83,7 @@
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:text="@string/colorsequence_btn_main" />
         </LinearLayout>
 
@@ -104,119 +91,126 @@
         <LinearLayout
             android:id="@+id/colorsequence_layout_play"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipChildren="false"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/colorsequence_text_player"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
+            <LinearLayout style="@style/App.Header">
+
+                <TextView
+                    android:id="@+id/colorsequence_text_player"
+                    style="@style/App.HeaderText.Start" />
+
+                <TextView
+                    style="@style/App.HeaderText"
+                    android:text="@string/colorsequence_title" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/colorsequence_text_guide"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceHeadlineSmall" />
+                style="@style/App.Text.Hint"
+                android:layout_marginTop="24dp"
+                android:minHeight="36dp" />
 
-            <TextView
-                android:id="@+id/colorsequence_text_color"
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="240dp"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceDisplaySmall" />
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:minHeight="260dp">
+
+                <View
+                    android:id="@+id/colorsequence_view_color"
+                    android:layout_width="232dp"
+                    android:layout_height="232dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_colorsequence_circle" />
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/colorsequence_text_count"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceHeadlineMedium" />
+                style="@style/App.BigNumber"
+                android:layout_height="112dp"
+                app:autoSizeMaxTextSize="92dp" />
 
             <TextView
                 android:id="@+id/colorsequence_text_warning"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceTitleMedium"
-                android:textColor="?attr/colorError" />
+                style="@style/App.Text.Warning"
+                android:layout_marginBottom="40dp"
+                android:layout_marginTop="12dp"
+                android:minHeight="56dp" />
         </LinearLayout>
 
         <!-- 결과 -->
         <LinearLayout
             android:id="@+id/colorsequence_layout_result"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipChildren="false"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/colorsequence_text_result_player"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
+            <LinearLayout style="@style/App.Header">
+
+                <TextView
+                    android:id="@+id/colorsequence_text_result_player"
+                    style="@style/App.HeaderText.Start" />
+
+                <TextView
+                    style="@style/App.HeaderText"
+                    android:text="@string/colorsequence_title" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/colorsequence_text_result_score"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceDisplayMedium" />
-
+                style="@style/App.BigNumber"
+                android:layout_marginTop="32dp" />
 
             <TextView
                 android:id="@+id/colorsequence_text_answer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceBodyMedium" />
+                style="@style/App.Text.Hint"
+                android:layout_marginTop="8dp" />
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:text="@string/colorsequence_leaderboard_title"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
+                style="@style/App.Text.Label"
+                android:layout_marginTop="32dp"
+                android:text="@string/colorsequence_leaderboard_title" />
 
             <TextView
                 android:id="@+id/colorsequence_text_leaderboard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:lineSpacingExtra="4dp"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+                style="@style/App.Text.Leaderboard"
+                android:layout_marginTop="10dp" />
 
             <Button
                 android:id="@+id/colorsequence_btn_next"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="32dp"
                 android:text="@string/colorsequence_btn_next" />
 
-            <Button
-                android:id="@+id/colorsequence_btn_overall"
-                style="?attr/materialButtonOutlinedStyle"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/overall_btn_open" />
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/colorsequence_btn_main"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/colorsequence_btn_main" />
+                <Button
+                    android:id="@+id/colorsequence_btn_overall"
+                    style="@style/Widget.App.Button.Soft"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="12dp"
+                    android:layout_weight="1"
+                    android:text="@string/overall_btn_open" />
+
+                <Button
+                    android:id="@+id/colorsequence_btn_main"
+                    style="@style/Widget.App.Button.Soft"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/colorsequence_btn_main" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
-
 </ScrollView>

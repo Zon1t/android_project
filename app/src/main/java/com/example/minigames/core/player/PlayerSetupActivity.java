@@ -7,7 +7,6 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 
-import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -16,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.minigames.R;
 import com.example.minigames.core.ranking.RankingStore;
+import com.example.minigames.core.ui.ScreenBars;
 import com.example.minigames.databinding.ActivityPlayerSetupBinding;
 import com.example.minigames.databinding.DialogPlayerEditBinding;
 
@@ -38,7 +38,7 @@ public class PlayerSetupActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        ScreenBars.onWhite(this);
 
         binding = ActivityPlayerSetupBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());

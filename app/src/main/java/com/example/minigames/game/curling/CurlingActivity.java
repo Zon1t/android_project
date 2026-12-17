@@ -8,7 +8,6 @@ import android.util.Log;
 import android.view.View;
 import android.widget.ArrayAdapter;
 
-import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -33,6 +32,8 @@ import com.example.minigames.core.ranking.RoundExit;
 import com.example.minigames.core.ranking.RoundRank;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
+import com.example.minigames.core.ui.BigText;
+import com.example.minigames.core.ui.ScreenBars;
 import com.example.minigames.databinding.ActivityCurlingBinding;
 
 import java.util.ArrayList;
@@ -87,7 +88,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        ScreenBars.onWhite(this);
         binding = ActivityCurlingBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
@@ -182,7 +183,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
             names.add(p.getName());
         }
         ArrayAdapter<String> adapter =
-                new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
+                new ArrayAdapter<>(this, R.layout.item_player_spinner, names);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         binding.curlingSpinnerPlayer.setAdapter(adapter);
         if (keep >= 0 && keep < players.size()) {
@@ -317,8 +318,10 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
 
         binding.curlingTextResultPlayer.setText(
                 getString(R.string.curling_result, player.getName()));
+        double points = CurlingJudge.toPoints(score);
         binding.curlingTextResultPoints.setText(
-                getString(R.string.curling_points, CurlingJudge.toPoints(score)));
+                BigText.smallUnit(getString(R.string.curling_points, points)));
+        binding.curlingViewTarget.setPoints(points);
         showLeaderboard();
         setPhase(Phase.RESULT);
     }
@@ -365,7 +368,6 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         phase = next;
         boolean playing = next != Phase.SETUP && next != Phase.RESULT;
         show(binding.curlingLayoutSetup, next == Phase.SETUP);
-        show(binding.curlingBtnHelp, next == Phase.SETUP);
         show(binding.curlingLayoutTurn, playing);
         show(binding.curlingLayoutResult, next == Phase.RESULT);
         // 던지는 동안에는 잘못 눌리지 않도록 버튼을 숨긴다.

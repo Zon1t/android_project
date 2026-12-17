@@ -8,7 +8,6 @@ import android.os.SystemClock;
 import android.view.View;
 import android.widget.ArrayAdapter;
 
-import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -31,6 +30,8 @@ import com.example.minigames.core.ranking.RoundExit;
 import com.example.minigames.core.ranking.RoundRank;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
+import com.example.minigames.core.ui.BigText;
+import com.example.minigames.core.ui.ScreenBars;
 import com.example.minigames.databinding.ActivityShuttlerunBinding;
 
 import java.util.ArrayList;
@@ -85,7 +86,7 @@ public class ShuttleRunActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        ScreenBars.onWhite(this);
         binding = ActivityShuttlerunBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
@@ -231,7 +232,7 @@ public class ShuttleRunActivity extends AppCompatActivity {
             names.add(p.getName());
         }
         ArrayAdapter<String> adapter =
-                new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
+                new ArrayAdapter<>(this, R.layout.item_player_spinner, names);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         binding.shuttlerunSpinnerPlayer.setAdapter(adapter);
         if (keep >= 0 && keep < players.size()) {
@@ -271,12 +272,13 @@ public class ShuttleRunActivity extends AppCompatActivity {
                 judge.getTapCount(), judge.getTotalTaps()));
         binding.shuttlerunTextNext.setText(judge.isNextStartPole()
                 ? R.string.shuttlerun_next_start : R.string.shuttlerun_next_other);
+        binding.shuttlerunViewGraph.setProgress(judge.getTapCount(), judge.getTotalTaps());
     }
 
     private void showTime() {
         long elapsed = judge.getElapsedMs(SystemClock.elapsedRealtime());
-        binding.shuttlerunTextTime.setText(
-                getString(R.string.shuttlerun_time, TimeFormat.seconds(elapsed)));
+        binding.shuttlerunTextTime.setText(BigText.smallUnit(
+                getString(R.string.shuttlerun_time, TimeFormat.seconds(elapsed))));
     }
 
     private void finishRun() {
@@ -287,8 +289,8 @@ public class ShuttleRunActivity extends AppCompatActivity {
 
         binding.shuttlerunTextResultPlayer.setText(
                 getString(R.string.shuttlerun_result, runner.getName()));
-        binding.shuttlerunTextResultTime.setText(
-                getString(R.string.shuttlerun_time, TimeFormat.seconds(elapsed)));
+        binding.shuttlerunTextResultTime.setText(BigText.smallUnit(
+                getString(R.string.shuttlerun_time, TimeFormat.seconds(elapsed))));
         showLeaderboard();
         setPhase(Phase.RESULT);
     }
@@ -335,7 +337,6 @@ public class ShuttleRunActivity extends AppCompatActivity {
     private void setPhase(Phase next) {
         phase = next;
         show(binding.shuttlerunLayoutReady, next == Phase.READY);
-        show(binding.shuttlerunBtnHelp, next == Phase.READY);
         show(binding.shuttlerunLayoutRunning, next == Phase.RUNNING);
         show(binding.shuttlerunLayoutResult, next == Phase.RESULT);
         quitGuard.setEnabled(next == Phase.RUNNING);

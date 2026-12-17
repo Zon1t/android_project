@@ -1,3 +1,15 @@
 <resources>
     <color name="ic_launcher_background">#3F51B5</color>
+
+    <!-- 앱 전체에서 쓰는 색 -->
+    <color name="app_blue">#1F44E0</color>
+    <color name="app_blue_grid">#3E60EA</color>
+    <color name="app_blue_soft">#E8ECFB</color>
+    <color name="app_blue_track">#DDE4FC</color>
+    <color name="app_ink">#14161C</color>
+    <color name="app_hint">#7A808C</color>
+    <color name="app_line">#BFC3CF</color>
+    <color name="app_line_soft">#DCE0E8</color>
+    <color name="app_red">#D3263A</color>
+    <color name="app_white">#FFFFFF</color>
 </resources>

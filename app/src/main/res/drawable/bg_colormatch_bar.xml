@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 남은 시간 막대: 연한 바탕 위에 남은 만큼만 파랗게 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape><solid android:color="@color/app_blue_track" /></shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape><solid android:color="@color/app_blue" /></shape>
+        </clip>
+    </item>
+</layer-list>

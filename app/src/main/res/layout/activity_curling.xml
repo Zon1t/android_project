@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 단계(준비, 게임, 결과)마다 레이아웃이 하나씩 있고, 코드에서 하나만 보여준다. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -11,82 +11,66 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical"
-        android:padding="24dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:minHeight="48dp"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/curling_title"
-                android:textAppearance="?attr/textAppearanceHeadlineMedium" />
-
-            <!-- 게임 방법. 준비 화면에서만 보인다. -->
-            <Button
-                android:id="@+id/curling_btn_help"
-                style="?attr/materialIconButtonStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/help_button"
-                app:icon="@drawable/ic_help" />
-        </LinearLayout>
+        android:paddingHorizontal="22dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="20dp">
 
         <!-- 준비 -->
         <LinearLayout
             android:id="@+id/curling_layout_setup"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipChildren="false"
             android:orientation="vertical">
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/curling_rule"
-                android:textAppearance="?attr/textAppearanceBodyMedium" />
+            <LinearLayout style="@style/App.Header">
+
+                <TextView
+                    style="@style/App.HeaderText.Title"
+                    android:text="@string/curling_title" />
+
+                <!-- 게임 방법 -->
+                <Button
+                    android:id="@+id/curling_btn_help"
+                    style="@style/Widget.App.HelpButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/help_button" />
+            </LinearLayout>
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:text="@string/curling_player_label"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
+                style="@style/App.Text"
+                android:layout_marginTop="16dp"
+                android:text="@string/curling_rule" />
+
+            <TextView
+                style="@style/App.Text.Label"
+                android:layout_marginTop="28dp"
+                android:text="@string/curling_player_label" />
 
             <Spinner
                 android:id="@+id/curling_spinner_player"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:minHeight="48dp" />
+                style="@style/App.PlayerSpinner" />
 
             <TextView
                 android:id="@+id/curling_text_no_players"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/curling_no_players"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+                style="@style/App.Text.Warning"
+                android:layout_marginTop="12dp"
+                android:text="@string/curling_no_players" />
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:text="@string/curling_target_title"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
+                style="@style/App.Text.Label"
+                android:layout_marginTop="28dp"
+                android:text="@string/curling_target_title" />
 
             <TextView
                 android:id="@+id/curling_text_target"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textAppearance="?attr/textAppearanceBodyMedium" />
+                style="@style/App.Text"
+                android:layout_marginTop="6dp" />
 
             <Button
                 android:id="@+id/curling_btn_start"
@@ -101,6 +85,7 @@
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:text="@string/curling_main" />
         </LinearLayout>
 
@@ -108,31 +93,39 @@
         <LinearLayout
             android:id="@+id/curling_layout_turn"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipChildren="false"
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
-                android:id="@+id/curling_text_player"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="48dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceHeadlineLarge" />
+            <LinearLayout style="@style/App.Header">
+
+                <TextView
+                    android:id="@+id/curling_text_player"
+                    style="@style/App.HeaderText.Start" />
+
+                <TextView
+                    style="@style/App.HeaderText"
+                    android:text="@string/curling_title" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/curling_text_status"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 android:gravity="center"
-                android:textAppearance="?attr/textAppearanceTitleLarge" />
+                android:lineSpacingMultiplier="1.15"
+                android:textColor="@color/app_ink"
+                android:textSize="30sp"
+                android:textStyle="bold" />
 
             <Button
                 android:id="@+id/curling_btn_throw"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="48dp"
+                android:layout_marginTop="24dp"
                 android:text="@string/curling_throw" />
         </LinearLayout>
 
@@ -140,69 +133,75 @@
         <LinearLayout
             android:id="@+id/curling_layout_result"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipChildren="false"
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
-                android:id="@+id/curling_text_result_player"
+            <LinearLayout style="@style/App.Header">
+
+                <TextView
+                    android:id="@+id/curling_text_result_player"
+                    style="@style/App.HeaderText.Start" />
+
+                <TextView
+                    style="@style/App.HeaderText"
+                    android:text="@string/curling_title" />
+            </LinearLayout>
+
+            <!-- 점수를 과녁 위 스톤으로 보여주는 그림. 화면 양 끝까지 채운다. -->
+            <com.example.minigames.game.curling.CurlingTargetView
+                android:id="@+id/curling_view_target"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
+                android:layout_height="@dimen/curling_target_height"
+                android:layout_marginHorizontal="-22dp"
+                android:layout_marginTop="4dp" />
 
             <TextView
                 android:id="@+id/curling_text_result_points"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceDisplayMedium" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:gravity="center"
-                android:text="@string/curling_points_hint"
-                android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:text="@string/curling_leaderboard_title"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-            <TextView
-                android:id="@+id/curling_text_leaderboard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:lineSpacingExtra="4dp"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+                style="@style/App.BigNumber"
+                android:layout_marginVertical="12dp" />
 
             <Button
                 android:id="@+id/curling_btn_next"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
                 android:text="@string/curling_next" />
 
-            <Button
-                android:id="@+id/curling_btn_overall"
-                style="?attr/materialButtonOutlinedStyle"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/overall_btn_open" />
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/curling_btn_main"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/curling_main" />
+                <Button
+                    android:id="@+id/curling_btn_overall"
+                    style="@style/Widget.App.Button.Soft"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="12dp"
+                    android:layout_weight="1"
+                    android:text="@string/overall_btn_open" />
+
+                <Button
+                    android:id="@+id/curling_btn_main"
+                    style="@style/Widget.App.Button.Soft"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/curling_main" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/App.Text.Label"
+                android:layout_marginTop="28dp"
+                android:text="@string/curling_leaderboard_title" />
+
+            <TextView
+                android:id="@+id/curling_text_leaderboard"
+                style="@style/App.Text.Leaderboard"
+                android:layout_marginTop="10dp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

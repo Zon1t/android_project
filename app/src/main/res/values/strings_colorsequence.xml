@@ -1,5 +1,6 @@
 <resources>
     <string name="colorsequence_title">색깔 순서 기억하기</string>
+    <string name="colorsequence_ability">기억력</string>
     <string name="colorsequence_rule">보여주는 색을 외워 같은 순서로 찍으세요. 틀리면 바로 끝납니다.</string>
     <string name="colorsequence_help">점점 길어지는 색 순서를 외워서 그대로 찍습니다.\n\n1. 색깔 블록 8개를 앞에 놓습니다.\n2. 도전할 사람을 고르고 \"시작\"을 누릅니다.\n3. 화면에 색이 하나씩 나왔다가 사라집니다. 순서를 외웁니다.\n4. \"순서대로 찍으세요\"가 나오면 외운 순서대로 블록에 휴대폰 뒷면을 댑니다.\n5. 모두 맞히면 색이 하나 늘어난 순서가 다시 나옵니다. 한 번이라도 틀리면 바로 끝납니다.\n\n끝까지 맞힌 순서가 길수록 좋습니다.</string>
 
@@ -11,7 +12,6 @@
     <string name="colorsequence_unknown_tag">색깔 블록이 아닙니다.</string>
     <string name="colorsequence_watch">순서를 기억하세요</string>
     <string name="colorsequence_input">순서대로 찍으세요</string>
-    <string name="colorsequence_length">%1$d개</string>
     <string name="colorsequence_progress">%1$d / %2$d</string>
     <string name="colorsequence_resume_showing">화면을 벗어나 멈췄던 색부터 다시 보여줍니다.</string>
     <string name="colorsequence_resume_input">화면을 벗어나서 처음부터 다시 찍으세요.</string>
