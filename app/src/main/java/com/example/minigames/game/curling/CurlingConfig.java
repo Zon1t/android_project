@@ -24,8 +24,8 @@ public final class CurlingConfig {
     /** 화면에 보여줄 점수의 기준. 이 신호 세기면 100점, 과녁에 휴대폰을 올려 둔 값에 맞춘다. */
     public static final int FULL_POINT_RSSI = -35;
 
-    /** 이 신호 세기면 0점. 신호가 겨우 잡히는 값에 맞춘다. */
-    public static final int ZERO_POINT_RSSI = -100;
+    /** 이 신호 세기보다 약하면 0점. 던져 보니 멀리서도 점수가 높아 올렸다. 더 멀리까지 점수를 주려면 값을 낮춘다. */
+    public static final int ZERO_POINT_RSSI = -61;
 
     /** 결과 화면에 보여줄 랭킹 인원. */
     public static final int LEADERBOARD_SIZE = 5;

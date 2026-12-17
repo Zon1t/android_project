@@ -9,9 +9,12 @@ final class CurlingJudge {
     private CurlingJudge() {
     }
 
-    /** 랭킹에 저장할 값. 클수록 좋은 기록이다. 예: -62.3 → -623 */
+    /**
+     * 랭킹에 저장할 값. 클수록 좋은 기록이다. 예: -52.3 → -523
+     * 0점보다 약한 신호는 모두 0점 기준값으로 저장해, 0점인 사람끼리는 같은 등수가 되게 한다.
+     */
     static long toScore(double averageRssi) {
-        return Math.round(averageRssi * SCORE_PER_DBM);
+        return Math.round(Math.max(averageRssi, CurlingConfig.ZERO_POINT_RSSI) * SCORE_PER_DBM);
     }
 
     /**

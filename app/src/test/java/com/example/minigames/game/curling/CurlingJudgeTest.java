@@ -9,7 +9,7 @@ public class CurlingJudgeTest {
 
     @Test
     public void 랭킹에는_소수점_한_자리까지_정수로_저장한다() {
-        assertEquals(-623, CurlingJudge.toScore(-62.34));
+        assertEquals(-523, CurlingJudge.toScore(-52.34));
         assertEquals(-500, CurlingJudge.toScore(-50));
     }
 
@@ -27,6 +27,14 @@ public class CurlingJudgeTest {
                 (CurlingConfig.FULL_POINT_RSSI + CurlingConfig.ZERO_POINT_RSSI) / 2.0), 0.01);
         assertEquals(100, pointsOf(CurlingConfig.FULL_POINT_RSSI + 20), 0.01);
         assertEquals(0, pointsOf(CurlingConfig.ZERO_POINT_RSSI - 20), 0.01);
+    }
+
+    @Test
+    public void 영점인_기록은_신호가_달라도_같은_값으로_저장한다() {
+        long zero = CurlingJudge.toScore(CurlingConfig.ZERO_POINT_RSSI);
+        assertEquals(zero, CurlingJudge.toScore(CurlingConfig.ZERO_POINT_RSSI - 0.5));
+        assertEquals(zero, CurlingJudge.toScore(CurlingConfig.ZERO_POINT_RSSI - 30));
+        assertTrue(CurlingJudge.toScore(CurlingConfig.ZERO_POINT_RSSI + 1) > zero);
     }
 
     private static double pointsOf(double rssi) {
