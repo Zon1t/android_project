@@ -79,6 +79,8 @@ public class OverallResultActivity extends AppCompatActivity {
         if (highlightId != NO_PLAYER) {
             // 게임에서 열었으면 게임으로 돌아간다. 메인으로는 게임 화면에서 라운드를 끝내고 나간다.
             binding.overallBtnMain.setText(R.string.overall_btn_back);
+            // 게임에서 열었으면 라운드 도중이다. 지우면 진행 중인 라운드 기록까지 사라지므로 지우기는 메인에서만 한다.
+            binding.overallBtnClear.setVisibility(View.GONE);
         }
         binding.overallBtnMain.setOnClickListener(v -> finish());
         binding.overallBtnClear.setOnClickListener(v -> confirmClear());
