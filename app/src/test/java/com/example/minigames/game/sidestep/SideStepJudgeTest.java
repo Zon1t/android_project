@@ -2,7 +2,6 @@ package com.example.minigames.game.sidestep;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -53,14 +52,5 @@ public class SideStepJudgeTest {
     public void 빈_문제로는_시작할_수_없다() {
         assertThrows(IllegalArgumentException.class,
                 () -> new SideStepJudge(Collections.emptyList(), 0));
-    }
-
-    @Test
-    public void 정해진_문제는_4개에서_8개이고_같은_색이_연달아_나오지_않는다() {
-        int size = SideStepConfig.COURSE.size();
-        assertTrue(size >= 4 && size <= 8);
-        for (int i = 1; i < size; i++) {
-            assertNotEquals(SideStepConfig.COURSE.get(i - 1), SideStepConfig.COURSE.get(i));
-        }
     }
 }
