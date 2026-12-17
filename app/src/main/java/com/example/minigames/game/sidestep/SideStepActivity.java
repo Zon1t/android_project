@@ -37,6 +37,7 @@ import com.example.minigames.core.player.PlayerStore;
 import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.core.ranking.ReplayConfirm;
+import com.example.minigames.core.ranking.RoundExit;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
 import com.example.minigames.databinding.ActivitySidestepBinding;
@@ -69,6 +70,7 @@ public class SideStepActivity extends AppCompatActivity {
     private NfcReader reader;
     // 이번 라운드. 이 화면에 들어올 때 시작한다. 기록을 저장하고, "라운드 전체 취소"로 지운다.
     private GameRound round;
+    private RoundExit roundExit;
     // 이번 라운드의 블록 배치와 경로.
     private SideStepCourse course;
     private OnBackPressedCallback quitGuard;
@@ -97,6 +99,8 @@ public class SideStepActivity extends AppCompatActivity {
 
         reader = new NfcReader(this, this::onTag);
         round = new GameRound(new RankingStore(this), rankingId());
+        roundExit = new RoundExit(this, round, ScoreOrder.LOWER_IS_BETTER,
+                value -> getString(R.string.sidestep_time, toSeconds(value)));
         course = new SideStepCourse(new Random());
 
         binding.sidestepTextRule.setText(
@@ -109,7 +113,8 @@ public class SideStepActivity extends AppCompatActivity {
         binding.sidestepBtnNext.setOnClickListener(view -> nextPlayer());
         binding.sidestepBtnOverall.setOnClickListener(
                 view -> OverallResultActivity.open(this, player.getId()));
-        binding.sidestepBtnMain.setOnClickListener(view -> finish());
+        binding.sidestepBtnMain.setOnClickListener(view -> roundExit.start());
+        binding.sidestepBtnExit.setOnClickListener(view -> roundExit.start());
 
         // 게임 중에 뒤로 가기가 눌려도 바로 끝나지 않게 한다.
         quitGuard = new OnBackPressedCallback(false) {

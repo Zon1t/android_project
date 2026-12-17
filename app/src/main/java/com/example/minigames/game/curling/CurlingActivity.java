@@ -29,6 +29,7 @@ import com.example.minigames.core.player.PlayerStore;
 import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.core.ranking.ReplayConfirm;
+import com.example.minigames.core.ranking.RoundExit;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
 import com.example.minigames.databinding.ActivityCurlingBinding;
@@ -73,6 +74,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
     private final List<Player> players = new ArrayList<>();
     // 이번 라운드. 이 화면에 들어올 때 시작한다. 기록을 저장하고, "라운드 전체 취소"로 지운다.
     private GameRound round;
+    private RoundExit roundExit;
 
     private Phase phase = Phase.SETUP;
     private Player player;
@@ -94,6 +96,8 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         });
 
         round = new GameRound(new RankingStore(this), CurlingConfig.GAME_ID);
+        roundExit = new RoundExit(this, round, ScoreOrder.HIGHER_IS_BETTER,
+                value -> getString(R.string.curling_points, CurlingJudge.toPoints(value)));
         scanner = new BeaconScanner(this, this);
         guide = new BeaconAccessGuide(this, scanner::start);
 
@@ -103,7 +107,8 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         binding.curlingBtnNext.setOnClickListener(view -> nextPlayer());
         binding.curlingBtnOverall.setOnClickListener(
                 view -> OverallResultActivity.open(this, player.getId()));
-        binding.curlingBtnMain.setOnClickListener(view -> finish());
+        binding.curlingBtnMain.setOnClickListener(view -> roundExit.start());
+        binding.curlingBtnExit.setOnClickListener(view -> roundExit.start());
 
         // 게임 중에 스톤을 만지다 뒤로 가기가 눌려도 기록이 사라지지 않게 한다.
         quitGuard = new OnBackPressedCallback(false) {

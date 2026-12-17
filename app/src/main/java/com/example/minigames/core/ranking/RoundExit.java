@@ -1,0 +1,92 @@
+package com.example.minigames.core.ranking;
+
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+
+import com.example.minigames.R;
+
+import java.util.List;
+import java.util.function.LongFunction;
+
+/**
+ * 게임에서 메인으로 나가는 과정. 모든 게임이 같은 모양으로 쓴다.
+ * 라운드를 끝낼지 묻고, 이번 라운드 결과를 보여준 뒤 게임 화면을 닫는다.
+ * 끝낸 사람이 없으면 보여줄 결과가 없으므로 바로 닫는다.
+ *
+ * <p>사용법:
+ * <pre>
+ * // onCreate에서 한 번. 게임 중 그만두기(quitGuard)를 등록하기 전에 만든다.
+ * roundExit = new RoundExit(this, round, ScoreOrder.LOWER_IS_BETTER,
+ *         value -&gt; getString(R.string.shuttlerun_time, ...)); // 기록을 화면 글자로 바꾸는 방법
+ * binding.btnMain.setOnClickListener(view -&gt; roundExit.start());
+ * </pre>
+ *
+ * <p>게임 중이 아닐 때의 뒤로 가기도 여기서 받아 똑같이 묻는다. 나중에 등록한 것이 먼저 불리므로,
+ * 게임 중에는 quitGuard가 대신 받는다.
+ */
+public final class RoundExit {
+
+    private final ComponentActivity activity;
+    private final GameRound round;
+    private final ScoreOrder order;
+    private final LongFunction<String> valueText;
+    private AlertDialog dialog;
+
+    /**
+     * @param order     기록이 클수록 좋은지, 작을수록 좋은지
+     * @param valueText 저장한 기록을 화면에 보여줄 글자로 바꾼다. 예: 12340 → "12.34초"
+     */
+    public RoundExit(@NonNull ComponentActivity activity, @NonNull GameRound round,
+                     @NonNull ScoreOrder order, @NonNull LongFunction<String> valueText) {
+        this.activity = activity;
+        this.round = round;
+        this.order = order;
+        this.valueText = valueText;
+        activity.getOnBackPressedDispatcher().addCallback(activity, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                start();
+            }
+        });
+    }
+
+    /** "메인으로"를 눌렀을 때 부른다. 라운드를 끝낼지 묻는다. */
+    public void start() {
+        if (isShowing()) {
+            return; // 버튼을 빠르게 두 번 눌러도 창은 하나만 띄운다.
+        }
+        dialog = new AlertDialog.Builder(activity)
+                .setMessage(R.string.ranking_exit_message)
+                .setPositiveButton(R.string.ranking_exit_ok, (d, which) -> showResult())
+                .setNegativeButton(R.string.ranking_exit_cancel, null)
+                .show();
+    }
+
+    /** 창이 떠 있는지. 태그를 찍으면 바로 시작하는 게임은 이때 찍은 태그를 무시해야 한다. */
+    public boolean isShowing() {
+        return dialog != null && dialog.isShowing();
+    }
+
+    private void showResult() {
+        List<ScoreRecord> board = round.getLeaderboard(order);
+        if (board.isEmpty()) {
+            activity.finish();
+            return;
+        }
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < board.size(); i++) {
+            ScoreRecord record = board.get(i);
+            text.append(activity.getString(R.string.ranking_round_row,
+                    i + 1, record.getPlayerName(), valueText.apply(record.getValue())));
+            text.append('\n');
+        }
+        dialog = new AlertDialog.Builder(activity)
+                .setTitle(R.string.ranking_round_title)
+                .setMessage(text.toString().trim())
+                .setPositiveButton(R.string.ranking_round_main, (d, which) -> activity.finish())
+                .setCancelable(false) // 이미 끝내기로 했으므로 게임으로 돌아가지 않는다.
+                .show();
+    }
+}
