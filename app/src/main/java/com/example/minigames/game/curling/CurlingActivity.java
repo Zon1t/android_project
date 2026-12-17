@@ -4,13 +4,9 @@ import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.Bundle;
 import android.os.CountDownTimer;
-import android.text.TextUtils;
 import android.util.Log;
-import android.util.TypedValue;
 import android.view.View;
-import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
-import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
@@ -31,25 +27,25 @@ import com.example.minigames.core.permission.BeaconAccessGuide;
 import com.example.minigames.core.player.Player;
 import com.example.minigames.core.player.PlayerStore;
 import com.example.minigames.core.ranking.GameRound;
-import com.example.minigames.core.ranking.Ranking;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.core.ranking.ReplayConfirm;
+import com.example.minigames.core.ranking.ScoreOrder;
+import com.example.minigames.core.ranking.ScoreRecord;
 import com.example.minigames.databinding.ActivityCurlingBinding;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
  * 컬링 화면. 휴대폰을 스톤으로 던지고 과녁(비콘) 신호가 가장 센 사람이 이긴다.
  *
- * <p>진행: 준비(SETUP) → 차례마다 READY → THROWING → MEASURING → MEASURED → 순위(RESULT)
- * 준비 화면에서 드롭다운으로 참가자를 고르면 고른 순서가 던지는 순서가 된다.
+ * <p>진행: 준비(SETUP) → READY → THROWING → MEASURING → 결과(RESULT)
+ * 다른 게임처럼 한 사람을 골라 한 판을 하고, 재는 것이 끝나면 바로 기록한다.
  */
 public class CurlingActivity extends AppCompatActivity implements BeaconScanner.Listener {
 
     private enum Phase {
-        /** 참가자와 과녁을 확인하는 중 */
+        /** 도전할 사람을 고르고 과녁을 확인하는 중 */
         SETUP,
         /** 던지기 버튼을 기다리는 중 */
         READY,
@@ -57,9 +53,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         THROWING,
         /** 멈춘 스톤에서 신호를 재는 중 */
         MEASURING,
-        /** 측정이 끝나 기록 등록을 기다리는 중 */
-        MEASURED,
-        /** 순위 발표 */
+        /** 기록과 랭킹을 보여주는 중 */
         RESULT
     }
 
@@ -72,18 +66,20 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
     private BeaconScanner scanner;
     private BeaconAccessGuide guide;
     private OnBackPressedCallback quitGuard;
+    // 그만두기 창. 떠 있는 동안 측정이 끝나도 기록하지 않고, "계속하기"를 누르면 기록한다.
+    private AlertDialog quitDialog;
 
-    /** 등록된 플레이어 전체. */
-    private List<Player> players = Collections.emptyList();
-    /** 이번에 참가할 사람. 고른 순서가 던지는 순서다. */
-    private final List<Player> selected = new ArrayList<>();
+    /** 등록된 플레이어 전체. 드롭다운의 순서와 같다. */
+    private final List<Player> players = new ArrayList<>();
     // 이번 라운드. 이 화면에 들어올 때 시작한다. 기록을 저장하고, "라운드 전체 취소"로 되돌린다.
     private GameRound round;
     private RankingStore rankingStore;
 
     private Phase phase = Phase.SETUP;
-    private CurlingGame game;
+    private Player player;
     private ThrowMeasurement measurement;
+    /** 그만두기 창이 떠 있을 때 측정이 끝나서, 기록을 미뤄 둔 상태인지. */
+    private boolean finishPending;
     private CountDownTimer timer;
 
     @Override
@@ -104,13 +100,12 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         guide = new BeaconAccessGuide(this, scanner::start);
 
         binding.curlingBtnHelp.setOnClickListener(view -> showHelp());
-        binding.curlingBtnStart.setOnClickListener(view -> startOrAskReplay());
+        binding.curlingBtnStart.setOnClickListener(view -> startGame());
         binding.curlingBtnThrow.setOnClickListener(view -> startThrow());
-        binding.curlingBtnRegister.setOnClickListener(view -> registerRecord());
-        binding.curlingBtnAgain.setOnClickListener(view -> startOrAskReplay());
-        // 여러 명이 함께 하는 게임이라 한 사람만 강조하지 않는다.
-        binding.curlingBtnOverall.setOnClickListener(view -> OverallResultActivity.open(this));
-        binding.curlingBtnSetup.setOnClickListener(view -> showSetup());
+        binding.curlingBtnNext.setOnClickListener(view -> nextPlayer());
+        binding.curlingBtnOverall.setOnClickListener(
+                view -> OverallResultActivity.open(this, player.getId()));
+        binding.curlingBtnMain.setOnClickListener(view -> finish());
 
         // 게임 중에 스톤을 만지다 뒤로 가기가 눌려도 기록이 사라지지 않게 한다.
         quitGuard = new OnBackPressedCallback(false) {
@@ -150,7 +145,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
             return; // 과녁이 아닌 비콘은 무시한다.
         }
         showTarget(signal.hasSignal());
-        if (phase == Phase.MEASURING && signal.hasSignal()) {
+        if (phase == Phase.MEASURING && !finishPending && signal.hasSignal()) {
             // 던지는 동안의 값이 섞이지 않도록, 이동 평균 대신 측정 시간에 받은 값만 모아 평균을 낸다.
             measurement.add(signal.getLastRssi());
         }
@@ -166,82 +161,43 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
 
     private void showHelp() {
         GameHelp.show(this, R.string.curling_title, getString(R.string.curling_help,
-                CurlingConfig.MIN_PLAYERS, CurlingConfig.THROW_TIME_MS / 1000));
+                CurlingConfig.THROW_TIME_MS / 1000));
     }
 
     private void showSetup() {
-        game = null;
         setPhase(Phase.SETUP);
         loadPlayers();
     }
 
     private void loadPlayers() {
-        players = new PlayerStore(this).load().getPlayers();
-        selected.retainAll(players); // 명단에서 지운 사람은 참가자에서도 뺀다.
-        showPlayerChoices();
-    }
-
-    // 드롭다운에는 아직 안 고른 사람만 넣고, 고른 사람은 아래 목록에 순서대로 보여준다.
-    private void showPlayerChoices() {
-        List<Player> candidates = new ArrayList<>();
+        int keep = binding.curlingSpinnerPlayer.getSelectedItemPosition();
+        players.clear();
+        players.addAll(new PlayerStore(this).load().getPlayers());
         List<String> names = new ArrayList<>();
-        names.add(getString(R.string.curling_player_pick)); // 0번은 안내 문구
-        for (Player player : players) {
-            if (!selected.contains(player)) {
-                candidates.add(player);
-                names.add(player.getName());
-            }
+        for (Player p : players) {
+            names.add(p.getName());
         }
         ArrayAdapter<String> adapter =
                 new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        binding.curlingSpinnerPlayer.setOnItemSelectedListener(null);
         binding.curlingSpinnerPlayer.setAdapter(adapter);
-        binding.curlingSpinnerPlayer.setSelection(0, false);
-        binding.curlingSpinnerPlayer.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (position > 0) { // 안내 문구가 아닌 사람을 골랐을 때만 추가한다.
-                    selected.add(candidates.get(position - 1));
-                    showPlayerChoices();
-                }
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-        show(binding.curlingSpinnerPlayer, !candidates.isEmpty());
-
-        binding.curlingListPlayers.removeAllViews();
-        int minHeight = Math.round(48 * getResources().getDisplayMetrics().density);
-        for (int i = 0; i < selected.size(); i++) {
-            Player player = selected.get(i);
-            TextView row = new TextView(this);
-            row.setText(getString(R.string.curling_player_order, i + 1, player.getName()));
-            row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-            row.setMinHeight(minHeight);
-            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            row.setOnClickListener(view -> {
-                selected.remove(player); // 빠지면 뒤 사람들 번호가 하나씩 당겨진다.
-                showPlayerChoices();
-            });
-            binding.curlingListPlayers.addView(row);
+        if (keep >= 0 && keep < players.size()) {
+            binding.curlingSpinnerPlayer.setSelection(keep);
         }
 
-        boolean enough = selected.size() >= CurlingConfig.MIN_PLAYERS;
-        if (players.size() < CurlingConfig.MIN_PLAYERS) {
-            // 등록은 메인 화면에서만 한다.
-            binding.curlingTextPlayers.setText(
-                    getString(R.string.curling_no_players, CurlingConfig.MIN_PLAYERS));
-        } else if (!enough) {
-            binding.curlingTextPlayers.setText(
-                    getString(R.string.curling_need_players, CurlingConfig.MIN_PLAYERS));
-        } else {
-            binding.curlingTextPlayers.setText(getString(R.string.curling_players_selected,
-                    selected.size()) + "\n" + getString(R.string.curling_player_remove_hint));
+        boolean hasPlayers = !players.isEmpty();
+        show(binding.curlingSpinnerPlayer, hasPlayers);
+        show(binding.curlingTextNoPlayers, !hasPlayers); // 등록은 메인 화면에서만 한다.
+        binding.curlingBtnStart.setEnabled(hasPlayers);
+    }
+
+    /** 결과를 본 뒤 명단의 다음 사람을 골라 둔다. 마지막 사람이면 처음으로 돌아간다. */
+    private void nextPlayer() {
+        showSetup();
+        int index = players.indexOf(player);
+        if (index >= 0) {
+            binding.curlingSpinnerPlayer.setSelection((index + 1) % players.size());
         }
-        binding.curlingBtnStart.setEnabled(enough);
     }
 
     /** 던지기 전에 과녁 비콘이 켜져 있는지 확인할 수 있게 한다. */
@@ -252,30 +208,23 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
 
     // ---------- 게임 ----------
 
-    /** 이미 기록이 있는 사람이 섞여 있으면 다시 할지 먼저 묻는다. */
-    private void startOrAskReplay() {
-        Ranking ranking = rankingStore.load(CurlingConfig.GAME_ID);
-        List<String> names = new ArrayList<>();
-        for (Player player : selected) {
-            if (ranking.hasRecord(player.getId())) {
-                names.add(player.getName());
-            }
-        }
-        if (names.isEmpty()) {
-            startGame();
-        } else {
-            ReplayConfirm.show(this, TextUtils.join(", ", names), this::startGame);
-        }
-    }
-
     private void startGame() {
-        game = new CurlingGame(selected);
-        showTurn();
+        int index = binding.curlingSpinnerPlayer.getSelectedItemPosition();
+        if (index < 0 || index >= players.size()) {
+            return;
+        }
+        Player selected = players.get(index);
+        if (rankingStore.load(CurlingConfig.GAME_ID).hasRecord(selected.getId())) {
+            // 이미 기록이 있는 사람이면 다시 할지 먼저 묻는다.
+            ReplayConfirm.show(this, selected.getName(), () -> begin(selected));
+        } else {
+            begin(selected);
+        }
     }
 
-    private void showTurn() {
-        binding.curlingTextTurn.setText(getString(R.string.curling_turn,
-                game.getTurnNumber(), game.getPlayerCount(), game.getCurrentPlayer().getName()));
+    private void begin(Player selected) {
+        player = selected;
+        binding.curlingTextPlayer.setText(player.getName());
         showReady(getString(R.string.curling_ready));
     }
 
@@ -306,6 +255,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
 
     private void startMeasuring() {
         measurement = new ThrowMeasurement();
+        finishPending = false;
         setPhase(Phase.MEASURING);
         // 기본 시간이 지나고 신호도 충분하면 끝낸다. 모자라면 최대 시간까지 기다린다.
         timer = new CountDownTimer(CurlingConfig.MAX_MEASURE_TIME_MS, TICK_MS) {
@@ -328,13 +278,14 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
     }
 
     private void finishMeasuring() {
+        if (quitDialog != null && quitDialog.isShowing()) {
+            finishPending = true; // 창을 닫으면 이어서 처리한다.
+            return;
+        }
         Log.d(TAG, "받은 신호 " + measurement.getCount() + "개");
         beep();
         if (measurement.isValid()) {
-            binding.curlingTextStatus.setText(
-                    getString(R.string.curling_measured,
-                            CurlingJudge.toPoints(measurement.getAverage())));
-            setPhase(Phase.MEASURED);
+            finishGame(CurlingJudge.toScore(measurement.getAverage()));
             return;
         }
         showReady(measurement.getCount() == 0
@@ -346,16 +297,6 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         scanner.start();
     }
 
-    private void registerRecord() {
-        game.register(measurement.getAverage());
-        if (game.isFinished()) {
-            saveRecords();
-            showResult();
-        } else {
-            showTurn();
-        }
-    }
-
     /** 던지거나 재는 중이었다면 멈추고 같은 사람이 다시 던지게 한다. */
     private void cancelThrow() {
         if (phase != Phase.THROWING && phase != Phase.MEASURING) {
@@ -365,50 +306,64 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         showReady(getString(R.string.curling_canceled));
     }
 
-    /** 한 판이 끝났을 때만 저장한다. 건너뛴 사람은 기록이 없다. */
-    private void saveRecords() {
-        for (CurlingRecord record : game.getRanking()) {
-            round.record(record.getPlayer(), record.toScore());
-        }
-    }
+    // ---------- 결과 ----------
 
-    private void showResult() {
-        StringBuilder text = new StringBuilder();
-        int rank = 1;
-        for (CurlingRecord record : game.getRanking()) {
-            text.append(getString(R.string.curling_result_row, rank++,
-                    record.getPlayer().getName(),
-                    CurlingJudge.toPoints(record.getAverageRssi())));
-            text.append('\n');
+    private void finishGame(long score) {
+        // 저장하면 이전 기록이 사라지므로 먼저 읽어 둔다.
+        ScoreRecord previous = rankingStore.load(CurlingConfig.GAME_ID)
+                .getPersonalBest(player.getId(), ScoreOrder.HIGHER_IS_BETTER);
+        round.record(player, score);
+
+        binding.curlingTextResultPlayer.setText(
+                getString(R.string.curling_result, player.getName()));
+        binding.curlingTextResultPoints.setText(
+                getString(R.string.curling_points, CurlingJudge.toPoints(score)));
+        if (previous == null) {
+            binding.curlingTextBest.setText(R.string.curling_first_record);
+        } else if (score > previous.getValue()) {
+            binding.curlingTextBest.setText(R.string.curling_new_best);
+        } else {
+            binding.curlingTextBest.setText(getString(R.string.curling_prev_best,
+                    CurlingJudge.toPoints(previous.getValue())));
         }
-        binding.curlingTextResult.setText(text.toString().trim());
+        showLeaderboard();
         setPhase(Phase.RESULT);
     }
 
+    private void showLeaderboard() {
+        List<ScoreRecord> board = rankingStore.getLeaderboard(
+                CurlingConfig.GAME_ID, ScoreOrder.HIGHER_IS_BETTER);
+        StringBuilder text = new StringBuilder();
+        int count = Math.min(board.size(), CurlingConfig.LEADERBOARD_SIZE);
+        for (int i = 0; i < count; i++) {
+            ScoreRecord record = board.get(i);
+            text.append(getString(R.string.curling_leaderboard_row, i + 1,
+                    record.getPlayerName(), CurlingJudge.toPoints(record.getValue())));
+            text.append('\n');
+        }
+        binding.curlingTextLeaderboard.setText(text.toString().trim());
+    }
+
     private void confirmQuit() {
-        new AlertDialog.Builder(this)
+        quitDialog = new AlertDialog.Builder(this)
                 .setMessage(R.string.curling_quit_message)
                 .setPositiveButton(R.string.curling_quit, (dialog, which) -> {
-                    // 다른 게임과 같다: 지금 차례인 사람만 기록 없이(0점) 끝내고 다음 사람이 이어서 던진다.
                     cancelThrow();
-                    if (game == null || game.isFinished()) {
-                        return;
-                    }
-                    game.skip();
-                    if (game.isFinished()) {
-                        saveRecords();
-                        showResult();
-                    } else {
-                        showTurn();
-                    }
+                    showSetup();
                 })
                 .setNeutralButton(R.string.curling_quit_round, (dialog, which) -> {
                     cancelThrow();
-                    // 지금 판은 저장하지 않고, 이번 라운드에 저장한 기록도 이전 기록으로 되돌린다.
+                    // 이번 라운드의 기록을 이전 기록으로 되돌리고 처음 화면으로 돌아간다.
                     round.cancel();
                     showSetup();
                 })
                 .setNegativeButton(R.string.curling_quit_cancel, null)
+                .setOnDismissListener(dialog -> {
+                    // 계속하기: 창이 떠 있는 동안 끝난 측정을 이제 기록한다.
+                    if (phase == Phase.MEASURING && finishPending) {
+                        finishMeasuring();
+                    }
+                })
                 .show();
     }
 
@@ -423,8 +378,8 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         show(binding.curlingLayoutResult, next == Phase.RESULT);
         // 던지는 동안에는 잘못 눌리지 않도록 버튼을 숨긴다.
         show(binding.curlingBtnThrow, next == Phase.READY);
-        show(binding.curlingBtnRegister, next == Phase.MEASURED);
         quitGuard.setEnabled(playing);
+        binding.getRoot().scrollTo(0, 0);
     }
 
     private static void show(View view, boolean visible) {

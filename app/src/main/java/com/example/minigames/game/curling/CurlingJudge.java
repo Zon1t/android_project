@@ -1,28 +1,27 @@
 package com.example.minigames.game.curling;
 
-import java.util.ArrayList;
-import java.util.List;
-
-/** 기록을 서로 비교해 순위를 매긴다. */
+/** 신호 세기를 랭킹에 저장할 값과 화면에 보여줄 점수로 바꾼다. 신호가 셀수록 과녁에 가깝다. */
 final class CurlingJudge {
+
+    /** 랭킹은 정수만 저장하므로 0.1dBm 단위로 바꾼다. */
+    private static final int SCORE_PER_DBM = 10;
 
     private CurlingJudge() {
     }
 
-    /**
-     * 신호 세기를 알아보기 쉬운 0~100점으로 바꾼다. 화면 표시에만 쓰고, 순위는 신호 세기로 정한다.
-     * 신호 세기를 비교하기 쉽게 바꾼 값일 뿐 실제 거리(m)는 아니다.
-     */
-    static double toPoints(double averageRssi) {
-        double points = (averageRssi - CurlingConfig.ZERO_POINT_RSSI) * 100
-                / (CurlingConfig.FULL_POINT_RSSI - CurlingConfig.ZERO_POINT_RSSI);
-        return Math.max(0, Math.min(100, points));
+    /** 랭킹에 저장할 값. 클수록 좋은 기록이다. 예: -62.3 → -623 */
+    static long toScore(double averageRssi) {
+        return Math.round(averageRssi * SCORE_PER_DBM);
     }
 
-    /** 신호가 센 순서로 정렬한다. 첫 번째가 1위다. */
-    static List<CurlingRecord> rank(List<CurlingRecord> records) {
-        List<CurlingRecord> sorted = new ArrayList<>(records);
-        sorted.sort((a, b) -> Double.compare(b.getAverageRssi(), a.getAverageRssi()));
-        return sorted;
+    /**
+     * 저장한 값을 알아보기 쉬운 0~100점으로 바꾼다. 화면 표시에만 쓰고, 순위는 저장한 값으로 정한다.
+     * 신호 세기를 비교하기 쉽게 바꾼 값일 뿐 실제 거리(m)는 아니다.
+     */
+    static double toPoints(long score) {
+        double rssi = (double) score / SCORE_PER_DBM;
+        double points = (rssi - CurlingConfig.ZERO_POINT_RSSI) * 100
+                / (CurlingConfig.FULL_POINT_RSSI - CurlingConfig.ZERO_POINT_RSSI);
+        return Math.max(0, Math.min(100, points));
     }
 }

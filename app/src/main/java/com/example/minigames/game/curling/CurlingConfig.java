@@ -9,8 +9,6 @@ public final class CurlingConfig {
     /** 과녁으로 쓰는 비콘의 MAC 주소. 비콘을 바꾸면 여기를 고친다. (대문자) */
     public static final String TARGET_ADDRESS = "AC:23:3F:5B:DE:32";
 
-    public static final int MIN_PLAYERS = 2;
-
     /** 버튼을 누른 뒤 스톤을 던지고 완전히 멈출 때까지 기다리는 시간. */
     public static final long THROW_TIME_MS = 10_000;
 
@@ -28,6 +26,9 @@ public final class CurlingConfig {
 
     /** 이 신호 세기면 0점. 신호가 겨우 잡히는 값에 맞춘다. */
     public static final int ZERO_POINT_RSSI = -100;
+
+    /** 결과 화면에 보여줄 랭킹 인원. */
+    public static final int LEADERBOARD_SIZE = 5;
 
     private CurlingConfig() {
     }
