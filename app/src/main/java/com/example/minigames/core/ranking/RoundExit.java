@@ -6,6 +6,8 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 
 import com.example.minigames.R;
+import com.example.minigames.databinding.DialogRoundResultBinding;
+import com.example.minigames.databinding.RowRoundResultBinding;
 
 import java.util.List;
 import java.util.function.LongFunction;
@@ -75,16 +77,20 @@ public final class RoundExit {
             activity.finish();
             return;
         }
-        StringBuilder text = new StringBuilder();
+        DialogRoundResultBinding result =
+                DialogRoundResultBinding.inflate(activity.getLayoutInflater());
         for (int i = 0; i < board.size(); i++) {
             ScoreRecord record = board.get(i);
-            text.append(activity.getString(R.string.ranking_round_row,
-                    i + 1, record.getPlayerName(), valueText.apply(record.getValue())));
-            text.append('\n');
+            RowRoundResultBinding row = RowRoundResultBinding.inflate(
+                    activity.getLayoutInflater(), result.roundResultTable, true);
+            row.roundResultRank.setText(
+                    activity.getString(R.string.ranking_round_rank, RoundRank.of(board, i)));
+            row.roundResultName.setText(record.getPlayerName());
+            row.roundResultValue.setText(valueText.apply(record.getValue()));
         }
         dialog = new AlertDialog.Builder(activity)
                 .setTitle(R.string.ranking_round_title)
-                .setMessage(text.toString().trim())
+                .setView(result.getRoot())
                 .setPositiveButton(R.string.ranking_round_main, (d, which) -> activity.finish())
                 .setCancelable(false) // 이미 끝내기로 했으므로 게임으로 돌아가지 않는다.
                 .show();

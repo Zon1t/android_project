@@ -1,7 +1,7 @@
 <resources>
     <string name="curling_title">컬링</string>
     <string name="curling_rule">휴대폰을 밀어 과녁에 가장 가깝게 멈추세요.</string>
-    <string name="curling_help">휴대폰을 스톤처럼 밀어 과녁에 가장 가깝게 멈추면 이깁니다.\n\n1. 과녁 자리에 비콘을 놓습니다.\n2. 도전할 사람을 고르고 \"시작\"을 누릅니다.\n3. \"던지기 시작\"을 누르고 %1$d초 안에 휴대폰을 과녁 쪽으로 밉니다.\n4. 휴대폰이 멈추면 떨어져서 기다립니다. 몸이 가까이 있으면 신호를 가립니다.\n5. 소리가 나면 기록이 저장됩니다. \"다음 사람\"을 누르고 휴대폰을 넘깁니다.\n\n과녁에 가까울수록 100점에 가깝습니다. 점수가 가장 높은 사람이 1위입니다.</string>
+    <string name="curling_help">휴대폰을 스톤처럼 밀어 과녁에 가장 가깝게 멈추면 이깁니다.\n\n1. 과녁 자리에 비콘을 놓습니다.\n2. 도전할 사람을 고르고 \"시작\"을 누릅니다.\n3. \"던지기 시작\"을 누르고 %1$d초 안에 휴대폰을 과녁 쪽으로 밉니다.\n4. 휴대폰이 멈추면 떨어져서 기다립니다. 몸이 가까이 있으면 신호를 가립니다.\n5. 소리가 나면 기록이 저장됩니다. \"다음 사람\"을 누르고 휴대폰을 넘깁니다.\n\n과녁에 가까울수록 100점에 가깝습니다. 점수가 가장 높은 사람이 1등입니다.</string>
 
     <string name="curling_player_label">도전할 사람</string>
     <string name="curling_no_players">등록된 플레이어가 없습니다. 메인 화면의 \"플레이어 등록\"에서 먼저 등록해 주세요.</string>
@@ -22,7 +22,7 @@
     <string name="curling_points">%1$.1f점</string>
     <string name="curling_points_hint">100점에 가까울수록 과녁에 가깝습니다.</string>
     <string name="curling_leaderboard_title">이번 라운드 순위</string>
-    <string name="curling_leaderboard_row">%1$d. %2$s  %3$.1f점</string>
+    <string name="curling_leaderboard_row">%1$d등 %2$s  %3$.1f점</string>
     <string name="curling_next">다음 사람</string>
     <string name="curling_main">메인으로</string>
 
