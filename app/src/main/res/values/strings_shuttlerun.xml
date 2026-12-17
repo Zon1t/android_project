@@ -1,10 +1,11 @@
 <resources>
     <string name="shuttlerun_title">왕복 달리기</string>
-    <string name="shuttlerun_rule">처음 찍은 태그가 출발 기둥이 되고 시간이 시작됩니다. 반대 기둥과 출발 기둥을 번갈아 찍어 총 %1$d번 찍으면 끝납니다.</string>
-    <string name="shuttlerun_help">기둥 2개 사이를 오가며 태그를 찍는 시간을 잽니다.\n\n1. 기둥 2개에 NFC 태그를 하나씩 붙입니다. 어떤 태그든 쓸 수 있습니다.\n2. 달릴 사람을 고르고 출발할 기둥 앞에 섭니다.\n3. 처음 찍은 태그가 출발 기둥이 되고, 바로 시간이 시작됩니다. 다른 태그가 먼저 찍히지 않게 조심하세요.\n4. 그다음 찍은 다른 태그가 반대 기둥이 됩니다. 두 기둥을 번갈아 찍습니다.\n5. 처음 찍은 것을 포함해 모두 %1$d번 찍으면 끝납니다.\n\n시간이 짧을수록 좋습니다. 같은 기둥을 연달아 찍으면 세지 않습니다. 달리는 중에 다른 앱으로 나가도 시간은 계속 흐릅니다.</string>
+    <string name="shuttlerun_rule">처음 찍은 기둥에서 출발해 두 기둥을 번갈아 %1$d번 찍으세요. 빠를수록 좋습니다.</string>
+    <string name="shuttlerun_help">기둥 2개 사이를 오가며 태그를 찍는 시간을 잽니다. 시간이 짧을수록 좋습니다.\n\n1. 기둥 2개에 NFC 태그를 하나씩 붙입니다. 어떤 태그든 쓸 수 있습니다.\n2. 도전할 사람을 고르고 출발할 기둥 앞에 섭니다.\n3. 처음 찍은 태그가 출발 기둥이 되고, 바로 시간이 시작됩니다. 다른 태그가 먼저 찍히지 않게 조심하세요.\n4. 그다음 찍은 다른 태그가 반대 기둥이 됩니다. 두 기둥을 번갈아 찍습니다.\n5. 처음 찍은 것을 포함해 모두 %1$d번 찍으면 끝납니다.\n\n같은 기둥을 연달아 찍으면 세지 않습니다. 달리는 중에 화면을 벗어나면 그 판은 취소되고 처음부터 다시 합니다.</string>
 
-    <string name="shuttlerun_player_label">달릴 사람</string>
+    <string name="shuttlerun_player_label">도전할 사람</string>
     <string name="shuttlerun_ready">출발 기둥에 폰 뒷면을 대면 시작합니다.</string>
+    <string name="shuttlerun_stopped">화면을 벗어나 이번 판을 취소했습니다. 출발 기둥을 찍으면 처음부터 다시 시작합니다.</string>
     <string name="shuttlerun_ready_again">좋아요! 출발 기둥을 다시 찍으면 시작합니다.</string>
     <string name="shuttlerun_no_players">먼저 플레이어를 등록해 주세요.</string>
     <string name="shuttlerun_btn_register_players">플레이어 등록하기</string>
@@ -18,15 +19,12 @@
     <string name="shuttlerun_warn_unknown_tag">이 게임의 기둥 태그가 아닙니다.</string>
 
     <string name="shuttlerun_result">%1$s 기록</string>
-    <string name="shuttlerun_new_best">이전 기록보다 좋아졌어요!</string>
-    <string name="shuttlerun_first_record">첫 기록!</string>
-    <string name="shuttlerun_prev_best">이전 기록: %1$s초</string>
     <string name="shuttlerun_leaderboard_title">랭킹</string>
     <string name="shuttlerun_leaderboard_row">%1$d. %2$s  %3$s초</string>
     <string name="shuttlerun_btn_next">다음 사람</string>
     <string name="shuttlerun_btn_main">메인으로</string>
 
-    <string name="shuttlerun_quit_message">어떻게 할까요?\n\n• 현재까지만 기록하기: 앞서 끝낸 사람 기록은 남기고, 지금 하던 판은 기록하지 않고 멈춰요.\n\n• 라운드 전체 취소: 이번에 이 게임에 들어온 뒤 끝낸 기록을 모두 취소해요. 이전 기록이 있던 사람은 이전 기록으로 돌아가요.</string>
+    <string name="shuttlerun_quit_message">어떻게 할까요?\n\n• 현재까지만 기록하기: 앞서 끝낸 사람 기록은 남기고, 지금 하던 판은 기록하지 않고 멈춰요.\n\n• 라운드 전체 취소: 이번 라운드에서 끝낸 기록을 모두 지워요. 이전 라운드의 기록은 그대로예요.</string>
     <string name="shuttlerun_quit">현재까지만 기록하기</string>
     <string name="shuttlerun_quit_round">라운드 전체 취소</string>
     <string name="shuttlerun_quit_cancel">계속 달리기</string>
