@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱에서 쓰는 창의 바탕: 흰 카드, 버튼과 같은 계열의 둥근 모서리. 화면 가장자리와 여백을 둔다. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="20dp"
+    android:insetRight="20dp"
+    android:insetTop="24dp"
+    android:insetBottom="24dp">
+    <shape android:shape="rectangle">
+        <solid android:color="@color/app_white" />
+        <corners android:radius="12dp" />
+    </shape>
+</inset>

@@ -1,5 +1,6 @@
 package com.example.minigames.core.help;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
@@ -28,9 +29,17 @@ public class HelpPagesTest {
     }
 
     @Test
-    public void 지금_장만_색칠된_점으로_나타낸다() {
-        assertEquals("● ○ ○", HelpPages.dots(0, 3));
-        assertEquals("○ ○ ●", HelpPages.dots(2, 3));
+    public void 번호로_시작하는_장은_번호와_글로_나눈다() {
+        assertArrayEquals(new String[] {"2", "블록을 놓습니다.\n두 줄째"},
+                HelpPages.splitStep("2. 블록을 놓습니다.\n두 줄째"));
+        assertArrayEquals(new String[] {"12", "열두 번째"}, HelpPages.splitStep("12. 열두 번째"));
+    }
+
+    @Test
+    public void 번호로_시작하지_않는_장은_글만_남긴다() {
+        assertArrayEquals(new String[] {"", "기둥 사이를 오갑니다."},
+                HelpPages.splitStep("기둥 사이를 오갑니다."));
+        assertArrayEquals(new String[] {"", "30초 동안. 찍습니다"}, HelpPages.splitStep("30초 동안. 찍습니다"));
     }
 
     @Test

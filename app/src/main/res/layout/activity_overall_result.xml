@@ -31,24 +31,79 @@
         android:layout_marginTop="32dp"
         android:text="@string/overall_no_players" />
 
-    <ScrollView
+    <!--
+      표는 네 칸으로 나눠 그린다. 위 줄(등수와 이름)은 세로로 스크롤해도 고정되고,
+      왼쪽 칸(라운드)은 가로로 밀어도 고정된다. 위 줄과 아래 점수는 가로 스크롤이 함께 움직인다.
+    -->
+    <LinearLayout
+        android:id="@+id/overall_table_area"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_marginHorizontal="20dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-        <!-- 사람이 많으면 옆으로 밀어서 본다. -->
-        <HorizontalScrollView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp">
+            android:orientation="horizontal">
 
-            <!-- 칸은 사람(종합 순위순), 줄은 라운드, 맨 아래 줄은 합계. 코드에서 채운다. -->
-            <TableLayout
-                android:id="@+id/overall_table"
+            <!-- 왼쪽 위 "라운드" 칸 -->
+            <FrameLayout
+                android:id="@+id/overall_corner"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
-        </HorizontalScrollView>
-    </ScrollView>
+
+            <HorizontalScrollView
+                android:id="@+id/overall_header_scroll"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/overall_header_row"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+        </LinearLayout>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <!-- 라운드 이름과 "합계" -->
+                <LinearLayout
+                    android:id="@+id/overall_round_column"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <HorizontalScrollView
+                    android:id="@+id/overall_body_scroll"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:overScrollMode="never">
+
+                    <!-- 칸은 사람(종합 순위순), 줄은 라운드, 맨 아래 줄은 합계. 코드에서 채운다. -->
+                    <TableLayout
+                        android:id="@+id/overall_table"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </HorizontalScrollView>
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
 
     <Button
         android:id="@+id/overall_btn_main"

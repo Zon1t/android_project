@@ -85,7 +85,6 @@ public class MainActivity extends AppCompatActivity {
             ItemMainGameBinding row = ItemMainGameBinding.inflate(
                     getLayoutInflater(), binding.mainGameList, true);
             row.mainGameTitle.setText(game.getTitleRes());
-            row.mainGameAbility.setText(game.getAbilityRes());
             row.getRoot().setOnClickListener(
                     v -> startActivity(new Intent(this, game.getActivity())));
         }

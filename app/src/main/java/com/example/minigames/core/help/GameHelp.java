@@ -1,9 +1,8 @@
 package com.example.minigames.core.help;
 
 import android.app.Activity;
-import android.content.DialogInterface;
 import android.view.View;
-import android.widget.Button;
+import android.widget.LinearLayout;
 
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
@@ -15,9 +14,12 @@ import java.util.List;
 
 /**
  * 게임 준비 화면의 ? 버튼을 눌렀을 때 뜨는 "게임 방법" 창. 모든 게임이 같은 모양으로 쓴다.
- * 설명을 한 장씩 보여주고 "이전"과 "다음"으로 넘긴다.
+ * 설명을 한 장씩 보여주고 "이전"과 "다음"으로 넘긴다. 마지막 장에서는 "다음"이 "확인"이 된다.
+ * 모양은 앱 화면과 같다: 게임 이름과 검은 밑줄, 크게 보여주는 파란 단계 번호, 파란 "다음" 버튼.
  */
 public final class GameHelp {
+
+    private static final int DOT_GAP_DP = 4;
 
     private final AlertDialog dialog;
     private final DialogHelpBinding binding;
@@ -27,23 +29,27 @@ public final class GameHelp {
     private GameHelp(Activity activity, String title, List<String> pages) {
         this.pages = pages;
         binding = DialogHelpBinding.inflate(activity.getLayoutInflater());
+        binding.helpTextTitle.setText(title);
         dialog = new AlertDialog.Builder(activity)
-                .setTitle(title)
                 .setView(binding.getRoot())
-                .setNeutralButton(R.string.help_close, null)
-                .setNegativeButton(R.string.help_prev, null)
-                .setPositiveButton(R.string.help_next, null)
-                .show();
-        // 만들 때 동작을 넣으면 누를 때마다 창이 닫히므로, 창을 띄운 뒤에 바꿔 넣는다.
-        dialog.getButton(DialogInterface.BUTTON_NEGATIVE).setOnClickListener(view -> showPage(index - 1));
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(view -> {
+                .create();
+        // 기본 창 모양(큰 둥근 모서리, 회색빛 바탕) 대신 앱의 흰 카드 모양을 쓴다.
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_dialog);
+        }
+
+        binding.helpBtnClose.setOnClickListener(view -> dialog.dismiss());
+        binding.helpBtnPrev.setOnClickListener(view -> showPage(index - 1));
+        binding.helpBtnNext.setOnClickListener(view -> {
             if (isLastPage()) {
                 dialog.dismiss();
             } else {
                 showPage(index + 1);
             }
         });
+        addDots(activity);
         showPage(0);
+        dialog.show();
     }
 
     /**
@@ -57,22 +63,39 @@ public final class GameHelp {
         return new GameHelp(activity, title, HelpPages.split(message)).dialog;
     }
 
+    /** 장마다 막대를 하나씩 만든다. 색은 showPage에서 칠한다. */
+    private void addDots(Activity activity) {
+        int gap = Math.round(DOT_GAP_DP * activity.getResources().getDisplayMetrics().density);
+        for (int i = 0; i < pages.size(); i++) {
+            View dot = new View(activity);
+            dot.setBackgroundResource(R.drawable.bg_help_page_dot);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+            if (i > 0) {
+                params.setMarginStart(gap);
+            }
+            binding.helpLayoutDots.addView(dot, params);
+        }
+    }
+
     private void showPage(int newIndex) {
         index = newIndex;
-        binding.helpTextPage.setText(pages.get(index));
-        // 설명 속 단계 번호와 헷갈리지 않게 쪽수는 점으로 보여주고, 화면 읽기 기능에만 숫자로 알린다.
-        binding.helpTextDots.setText(HelpPages.dots(index, pages.size()));
-        binding.helpTextDots.setContentDescription(dialog.getContext().getString(
+        String[] step = HelpPages.splitStep(pages.get(index));
+        binding.helpTextStep.setText(step[0]);
+        binding.helpTextStep.setVisibility(step[0].isEmpty() ? View.GONE : View.VISIBLE);
+        binding.helpTextPage.setText(step[1]);
+
+        // 지금 장의 막대만 파랗게 칠한다. 화면 읽기 기능에는 숫자로 알린다.
+        for (int i = 0; i < binding.helpLayoutDots.getChildCount(); i++) {
+            binding.helpLayoutDots.getChildAt(i).getBackground().mutate().setTint(
+                    dialog.getContext().getColor(i == index ? R.color.app_blue : R.color.app_line_soft));
+        }
+        binding.helpLayoutDots.setContentDescription(dialog.getContext().getString(
                 R.string.help_page_count, pages.size(), index + 1));
-        binding.getRoot().scrollTo(0, 0);
 
         // 버튼 자리가 움직이지 않도록 없애지 않고 안 보이게만 한다.
-        dialog.getButton(DialogInterface.BUTTON_NEGATIVE)
-                .setVisibility(index == 0 ? View.INVISIBLE : View.VISIBLE);
-        dialog.getButton(DialogInterface.BUTTON_NEUTRAL)
-                .setVisibility(isLastPage() ? View.INVISIBLE : View.VISIBLE);
-        Button next = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
-        next.setText(isLastPage() ? R.string.help_done : R.string.help_next);
+        binding.helpBtnPrev.setVisibility(index == 0 ? View.INVISIBLE : View.VISIBLE);
+        binding.helpBtnNext.setText(isLastPage() ? R.string.help_done : R.string.help_next);
     }
 
     private boolean isLastPage() {

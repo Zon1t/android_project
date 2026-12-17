@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 메인 화면의 게임 한 줄. 왼쪽은 게임 이름, 오른쪽은 재는 능력. -->
+<!-- 메인 화면의 게임 한 줄. 게임 이름만 보여준다. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_row_line"
     android:foreground="?attr/selectableItemBackground"
     android:gravity="center_vertical"
-    android:minHeight="62dp"
+    android:minHeight="58dp"
     android:orientation="horizontal">
 
     <TextView
@@ -17,13 +17,4 @@
         android:textColor="@color/app_ink"
         android:textSize="20sp"
         android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/main_game_ability"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:fontFamily="sans-serif-medium"
-        android:textColor="@color/app_blue"
-        android:textSize="16sp" />
 </LinearLayout>

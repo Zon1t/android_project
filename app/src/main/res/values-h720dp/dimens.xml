@@ -1,6 +1,7 @@
 <!-- 세로가 긴 휴대폰에서는 그림과 카드를 더 크게 보여준다. -->
 <resources>
-    <dimen name="curling_target_height">400dp</dimen>
+    <!-- 컬링 결과는 아래 버튼이 고정되어 있어, 과녁과 점수가 한 화면에 들어오게 줄였다. -->
+    <dimen name="curling_target_height">320dp</dimen>
     <dimen name="shuttlerun_graph_height">300dp</dimen>
     <dimen name="sidestep_course_cell_height">200dp</dimen>
 </resources>

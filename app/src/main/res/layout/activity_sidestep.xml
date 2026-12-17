@@ -1,35 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 단계(준비, 게임, 결과)마다 레이아웃이 하나씩 있고, 코드에서 하나만 보여준다. -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
+    android:orientation="vertical"
     android:keepScreenOn="true"
     tools:context=".game.sidestep.SideStepActivity">
-
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:orientation="vertical"
         android:paddingHorizontal="22dp"
         android:paddingTop="12dp"
-        android:paddingBottom="20dp">
-
+        android:paddingBottom="16dp">
         <!-- 준비 -->
         <LinearLayout
             android:id="@+id/sidestep_layout_ready"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:clipChildren="false"
             android:orientation="vertical">
-
             <LinearLayout style="@style/App.Header">
-
                 <TextView
                     style="@style/App.HeaderText.Title"
                     android:text="@string/sidestep_title" />
@@ -43,72 +39,97 @@
                     android:contentDescription="@string/help_button" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/sidestep_text_rule"
-                style="@style/App.Text"
-                android:layout_marginTop="16dp" />
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="-22dp"
+                android:fillViewport="true"
+                android:scrollbars="none">
+                <!-- 화면 끝까지 닿는 그림이 잘리지 않게 스크롤 칸은 양옆 여백까지 넓히고 안쪽에 여백을 다시 준다. -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="22dp"
+                    android:paddingBottom="8dp">
+                    <TextView
+                        android:id="@+id/sidestep_text_rule"
+                        style="@style/App.Text"
+                        android:layout_marginTop="16dp" />
 
-            <TextView
-                style="@style/App.Text.Label"
-                android:layout_marginTop="28dp"
-                android:text="@string/sidestep_layout_title" />
+                    <TextView
+                        style="@style/App.Text.Label"
+                        android:layout_marginTop="28dp"
+                        android:text="@string/sidestep_layout_title" />
 
-            <TextView
-                style="@style/App.Text"
-                android:layout_marginTop="6dp"
-                android:text="@string/sidestep_layout_desc" />
+                    <TextView
+                        style="@style/App.Text"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/sidestep_layout_desc" />
 
-            <!-- 블록 놓는 자리 -->
-            <GridLayout
-                android:id="@+id/sidestep_grid_layout"
+                    <!-- 블록 놓는 자리 -->
+                    <GridLayout
+                        android:id="@+id/sidestep_grid_layout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:columnCount="8" />
+
+                    <!-- 출발 자리. 그림의 한가운데를 가리킨다. -->
+                    <TextView
+                        style="@style/App.Text.Hint"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/sidestep_start_spot" />
+
+                    <TextView
+                        style="@style/App.Text.Label"
+                        android:layout_marginTop="20dp"
+                        android:text="@string/sidestep_player_label" />
+
+                    <Spinner
+                        android:id="@+id/sidestep_spinner_player"
+                        style="@style/App.PlayerSpinner" />
+
+                    <TextView
+                        android:id="@+id/sidestep_text_notice"
+                        style="@style/App.Text.Warning"
+                        android:layout_marginTop="12dp" />
+
+                    <Button
+                        android:id="@+id/sidestep_btn_players"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/sidestep_btn_players" />
+                </LinearLayout>
+            </ScrollView>
+
+            <!-- 버튼은 화면 맨 아래에 붙어 있고, 위 내용만 스크롤된다. -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:columnCount="8" />
+                android:background="@color/app_white"
+                android:orientation="vertical"
+                android:paddingTop="12dp">
+                <Button
+                    android:id="@+id/sidestep_btn_start"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/sidestep_btn_start" />
 
-            <!-- 출발 자리. 그림의 한가운데를 가리킨다. -->
-            <TextView
-                style="@style/App.Text.Hint"
-                android:layout_marginTop="4dp"
-                android:text="@string/sidestep_start_spot" />
-
-            <TextView
-                style="@style/App.Text.Label"
-                android:layout_marginTop="20dp"
-                android:text="@string/sidestep_player_label" />
-
-            <Spinner
-                android:id="@+id/sidestep_spinner_player"
-                style="@style/App.PlayerSpinner" />
-
-            <TextView
-                android:id="@+id/sidestep_text_notice"
-                style="@style/App.Text.Warning"
-                android:layout_marginTop="12dp" />
-
-            <Button
-                android:id="@+id/sidestep_btn_players"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/sidestep_btn_players" />
-
-            <Button
-                android:id="@+id/sidestep_btn_start"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/sidestep_btn_start" />
-
-            <!-- 라운드를 끝내고 메인으로 간다. -->
-            <Button
-                android:id="@+id/sidestep_btn_exit"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/sidestep_btn_main" />
+                <!-- 라운드를 끝내고 메인으로 간다. -->
+                <Button
+                    android:id="@+id/sidestep_btn_exit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/sidestep_btn_main" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- 게임 중 -->
@@ -117,11 +138,8 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:clipChildren="false"
             android:orientation="vertical">
-
             <LinearLayout style="@style/App.Header">
-
                 <TextView
                     android:id="@+id/sidestep_text_player"
                     style="@style/App.HeaderText.Start" />
@@ -131,31 +149,49 @@
                     style="@style/App.HeaderText" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/sidestep_text_time"
-                style="@style/App.BigNumber"
-                android:gravity="start|center_vertical"
-                android:layout_height="124dp"
-                android:layout_marginTop="16dp"
-                app:autoSizeMaxTextSize="110dp" />
-
-            <TextView
-                style="@style/App.Text.Hint"
-                android:layout_marginTop="12dp"
-                android:text="@string/sidestep_hint" />
-
-            <TextView
-                android:id="@+id/sidestep_text_warning"
-                style="@style/App.Text.Warning"
-                android:minHeight="32dp" />
-
-            <!-- 찍어야 할 색. 카드마다 바깥 여백이 있어서 그만큼 넓혀 다른 글자와 줄을 맞춘다. -->
-            <GridLayout
-                android:id="@+id/sidestep_grid_course"
+            <ScrollView
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="-8dp"
-                android:columnCount="3" />
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="-22dp"
+                android:fillViewport="true"
+                android:scrollbars="none">
+                <!-- 화면 끝까지 닿는 그림이 잘리지 않게 스크롤 칸은 양옆 여백까지 넓히고 안쪽에 여백을 다시 준다. -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="22dp"
+                    android:paddingBottom="8dp">
+                    <TextView
+                        android:id="@+id/sidestep_text_time"
+                        style="@style/App.BigNumber"
+                        android:gravity="start|center_vertical"
+                        android:layout_height="124dp"
+                        android:layout_marginTop="16dp"
+                        app:autoSizeMaxTextSize="110dp" />
+
+                    <TextView
+                        style="@style/App.Text.Hint"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/sidestep_hint" />
+
+                    <TextView
+                        android:id="@+id/sidestep_text_warning"
+                        style="@style/App.Text.Warning"
+                        android:minHeight="32dp" />
+
+                    <!-- 찍어야 할 색. 카드마다 바깥 여백이 있어서 그만큼 넓혀 다른 글자와 줄을 맞춘다. -->
+                    <GridLayout
+                        android:id="@+id/sidestep_grid_course"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="-8dp"
+                        android:columnCount="3" />
+                </LinearLayout>
+            </ScrollView>
         </LinearLayout>
 
         <!-- 결과 -->
@@ -164,11 +200,8 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:clipChildren="false"
             android:orientation="vertical">
-
             <LinearLayout style="@style/App.Header">
-
                 <TextView
                     android:id="@+id/sidestep_text_result_player"
                     style="@style/App.HeaderText.Start" />
@@ -178,56 +211,80 @@
                     android:text="@string/sidestep_title" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/sidestep_text_result_time"
-                style="@style/App.BigNumber"
-                android:layout_marginTop="32dp" />
-
-            <TextView
-                android:id="@+id/sidestep_text_wrong_count"
-                style="@style/App.Text.Hint"
-                android:layout_marginTop="8dp" />
-
-            <TextView
-                style="@style/App.Text.Label"
-                android:layout_marginTop="32dp"
-                android:text="@string/sidestep_leaderboard_title" />
-
-            <TextView
-                android:id="@+id/sidestep_text_leaderboard"
-                style="@style/App.Text.Leaderboard"
-                android:layout_marginTop="10dp" />
-
-            <Button
-                android:id="@+id/sidestep_btn_next"
+            <ScrollView
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
-                android:text="@string/sidestep_btn_next" />
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="-22dp"
+                android:fillViewport="true"
+                android:scrollbars="none">
+                <!-- 화면 끝까지 닿는 그림이 잘리지 않게 스크롤 칸은 양옆 여백까지 넓히고 안쪽에 여백을 다시 준다. -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="22dp"
+                    android:paddingBottom="8dp">
+                    <TextView
+                        android:id="@+id/sidestep_text_result_time"
+                        style="@style/App.BigNumber"
+                        android:layout_marginTop="32dp" />
 
+                    <TextView
+                        android:id="@+id/sidestep_text_wrong_count"
+                        style="@style/App.Text.Hint"
+                        android:layout_marginTop="8dp" />
+
+                    <TextView
+                        style="@style/App.Text.Label"
+                        android:layout_marginTop="32dp"
+                        android:text="@string/sidestep_leaderboard_title" />
+
+                    <TextView
+                        android:id="@+id/sidestep_text_leaderboard"
+                        style="@style/App.Text.Leaderboard"
+                        android:layout_marginTop="10dp" />
+                </LinearLayout>
+            </ScrollView>
+
+            <!-- 버튼은 화면 맨 아래에 붙어 있고, 위 내용만 스크롤된다. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal">
-
+                android:background="@color/app_white"
+                android:orientation="vertical"
+                android:paddingTop="12dp">
                 <Button
-                    android:id="@+id/sidestep_btn_overall"
-                    style="@style/Widget.App.Button.Soft"
-                    android:layout_width="0dp"
+                    android:id="@+id/sidestep_btn_next"
+                    style="@style/Widget.App.Button.Primary"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="12dp"
-                    android:layout_weight="1"
-                    android:text="@string/overall_btn_open" />
+                    android:text="@string/sidestep_btn_next" />
 
-                <Button
-                    android:id="@+id/sidestep_btn_main"
-                    style="@style/Widget.App.Button.Soft"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/sidestep_btn_main" />
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+                    <Button
+                        android:id="@+id/sidestep_btn_overall"
+                        style="@style/Widget.App.Button.Soft"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="12dp"
+                        android:layout_weight="1"
+                        android:text="@string/overall_btn_open" />
+
+                    <Button
+                        android:id="@+id/sidestep_btn_main"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/sidestep_btn_main" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
-</ScrollView>
+</LinearLayout>
