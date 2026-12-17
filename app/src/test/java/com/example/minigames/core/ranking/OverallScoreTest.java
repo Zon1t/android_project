@@ -59,7 +59,7 @@ public class OverallScoreTest {
     public void scaleIsParticipantCount_notRosterSize() {
         // 4명 등록, 2명만 했으면 1등 2점, 2등 1점. 안 한 사람은 0점.
         List<ScoreRecord> board = Arrays.asList(rec(C, 5), rec(A, 3));
-        List<OverallScore.Row> rows = OverallScore.calculate(FOUR, Collections.singletonList(board));
+        List<OverallScore.Row> rows = OverallScore.calculate(FOUR, Collections.singletonList(Collections.singletonList(board)));
         assertEquals(2, rowOf(rows, C).getGamePoints(0));
         assertEquals(1, rowOf(rows, A).getGamePoints(0));
         assertEquals(0, rowOf(rows, B).getGamePoints(0));
@@ -81,7 +81,7 @@ public class OverallScoreTest {
     public void totals_sumAcrossGames_andRankWithTies() {
         List<ScoreRecord> game1 = Arrays.asList(rec(A, 10), rec(B, 9), rec(C, 8), rec(D, 7)); // A4 B3 C2 D1
         List<ScoreRecord> game2 = Arrays.asList(rec(B, 10), rec(A, 9), rec(D, 8), rec(C, 7)); // B4 A3 D2 C1
-        List<OverallScore.Row> rows = OverallScore.calculate(FOUR, Arrays.asList(game1, game2));
+        List<OverallScore.Row> rows = OverallScore.calculate(FOUR, Arrays.asList(Collections.singletonList(game1), Collections.singletonList(game2)));
 
         // A 7, B 7, C 3, D 3 → 공동 1등 둘, 공동 3등 둘
         assertEquals(7, rows.get(0).getTotal());
@@ -116,5 +116,29 @@ public class OverallScoreTest {
         Map<Integer, Integer> before = OverallScore.gamePoints(Arrays.asList(A, B), board);
         Map<Integer, Integer> after = OverallScore.gamePoints(Arrays.asList(A, B, C), board);
         assertEquals(before, after);
+    }
+
+    @Test
+    public void roundsAreSummedPerGame() {
+        // A의 예: 컬링 1라운드 4점, 2라운드 2점이면 컬링은 6점
+        List<ScoreRecord> round1 = Arrays.asList(rec(A, 10), rec(B, 9), rec(C, 8), rec(D, 7)); // A 4점
+        List<ScoreRecord> round2 = Arrays.asList(rec(B, 10), rec(C, 9), rec(A, 8), rec(D, 7)); // A 2점
+        List<OverallScore.Row> rows = OverallScore.calculate(FOUR,
+                Collections.singletonList(Arrays.asList(round1, round2)));
+        assertEquals(6, rowOf(rows, A).getGamePoints(0));
+        assertEquals(7, rowOf(rows, B).getGamePoints(0)); // 3 + 4
+        assertEquals(5, rowOf(rows, C).getGamePoints(0)); // 2 + 3
+        assertEquals(2, rowOf(rows, D).getGamePoints(0)); // 1 + 1
+    }
+
+    @Test
+    public void roundWithFewerPlayers_usesThatRoundsParticipantCount() {
+        List<ScoreRecord> round1 = Arrays.asList(rec(A, 10), rec(B, 9), rec(C, 8)); // A 3점
+        List<ScoreRecord> round2 = Arrays.asList(rec(B, 10), rec(A, 9));            // A 1점, C 0점
+        List<OverallScore.Row> rows = OverallScore.calculate(FOUR,
+                Collections.singletonList(Arrays.asList(round1, round2)));
+        assertEquals(4, rowOf(rows, A).getGamePoints(0));
+        assertEquals(1, rowOf(rows, C).getGamePoints(0));
+        assertEquals(0, rowOf(rows, D).getGamePoints(0));
     }
 }

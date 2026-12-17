@@ -29,7 +29,8 @@ import java.util.List;
 
 /**
  * 종합 순위 화면. {@link GameCatalog}의 모든 게임 순위를 점수로 바꿔 더해 표로 보여준다.
- * 칸은 사람(종합 순위순), 줄은 게임이고 맨 아래 줄이 합계다. 아직 아무도 안 한 게임은 줄이 없다.
+ * 칸은 사람(종합 순위순), 줄은 게임이고 맨 아래 줄이 합계다. 게임 점수는 모든 라운드의 순위 점수를 더한 값이다.
+ * 아직 아무도 안 한 게임은 줄이 없다.
  * 계산은 {@link OverallScore}가 한다.
  *
  * <p>게임 결과 화면에서 여는 법 (방금 한 사람의 줄을 굵게 보여준다):
@@ -92,12 +93,13 @@ public class OverallResultActivity extends AppCompatActivity {
             return;
         }
 
+        // 게임마다 모든 라운드의 순위표를 넘긴다. 라운드마다 점수를 매겨 더한다.
         RankingStore store = new RankingStore(this);
-        List<List<ScoreRecord>> boards = new ArrayList<>();
+        List<List<List<ScoreRecord>>> gameRounds = new ArrayList<>();
         for (GameInfo game : GameCatalog.GAMES) {
-            boards.add(store.getLeaderboard(game.getId(), game.getScoreOrder()));
+            gameRounds.add(store.getRoundLeaderboards(game.getId(), game.getScoreOrder()));
         }
-        showTable(OverallScore.calculate(players, boards));
+        showTable(OverallScore.calculate(players, gameRounds));
     }
 
     /**
