@@ -38,6 +38,7 @@ import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.core.ranking.ReplayConfirm;
 import com.example.minigames.core.ranking.RoundExit;
+import com.example.minigames.core.ranking.RoundRank;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
 import com.example.minigames.databinding.ActivitySidestepBinding;
@@ -370,7 +371,7 @@ public class SideStepActivity extends AppCompatActivity {
         for (int i = 0; i < count; i++) {
             ScoreRecord record = board.get(i);
             text.append(getString(R.string.sidestep_leaderboard_row,
-                    i + 1, record.getPlayerName(), toSeconds(record.getValue())));
+                    RoundRank.of(board, i), record.getPlayerName(), toSeconds(record.getValue())));
             text.append('\n');
         }
         binding.sidestepTextLeaderboard.setText(text.toString().trim());

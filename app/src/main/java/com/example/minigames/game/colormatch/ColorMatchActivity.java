@@ -32,6 +32,7 @@ import com.example.minigames.core.player.PlayerStore;
 import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.core.ranking.ReplayConfirm;
+import com.example.minigames.core.ranking.RoundRank;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
 import com.example.minigames.databinding.ActivityColormatchBinding;
@@ -358,7 +359,7 @@ public class ColorMatchActivity extends AppCompatActivity {
                 text.append('\n');
             }
             text.append(getString(R.string.colormatch_leaderboard_row,
-                    i + 1, r.getPlayerName(), (int) r.getValue()));
+                    RoundRank.of(board, i), r.getPlayerName(), (int) r.getValue()));
         }
         binding.colormatchTextLeaderboard.setText(text.toString());
     }

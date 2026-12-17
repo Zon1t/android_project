@@ -25,12 +25,13 @@ import com.example.minigames.core.ranking.ScoreRecord;
 import com.example.minigames.databinding.ActivityOverallResultBinding;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
- * 종합 순위 화면. {@link GameCatalog}의 모든 게임 순위를 점수로 바꿔 더해 표로 보여준다.
- * 칸은 사람(종합 순위순), 줄은 게임이고 맨 아래 줄이 합계다. 게임 점수는 모든 라운드의 순위 점수를 더한 값이다.
- * 아직 아무도 안 한 게임은 줄이 없다.
+ * 종합 순위 화면. {@link GameCatalog}의 모든 게임을 라운드별로 점수를 매겨 표로 보여준다.
+ * 칸은 사람(종합 순위순), 줄은 라운드(진행한 순서)이고 맨 아래 줄이 합계다.
+ * 같은 게임을 두 라운드 했으면 줄도 두 개다. 끝낸 사람이 없는 라운드는 줄이 없다.
  * 계산은 {@link OverallScore}가 한다.
  *
  * <p>게임 결과 화면에서 여는 법 (방금 한 사람의 줄을 굵게 보여준다):
@@ -97,44 +98,73 @@ public class OverallResultActivity extends AppCompatActivity {
             return;
         }
 
-        // 게임마다 모든 라운드의 순위표를 넘긴다. 라운드마다 점수를 매겨 더한다.
-        RankingStore store = new RankingStore(this);
-        List<List<List<ScoreRecord>>> gameRounds = new ArrayList<>();
-        for (GameInfo game : GameCatalog.GAMES) {
-            gameRounds.add(store.getRoundLeaderboards(game.getId(), game.getScoreOrder()));
+        List<Round> rounds = loadRounds();
+        List<List<ScoreRecord>> boards = new ArrayList<>();
+        for (Round round : rounds) {
+            boards.add(round.board);
         }
-        showTable(OverallScore.calculate(players, gameRounds));
+        showTable(rounds, OverallScore.calculate(players, boards));
+    }
+
+    /** 모든 게임의 라운드를 진행한 순서대로 모은다. */
+    private List<Round> loadRounds() {
+        RankingStore store = new RankingStore(this);
+        List<Round> rounds = new ArrayList<>();
+        for (GameInfo game : GameCatalog.GAMES) {
+            for (List<ScoreRecord> board
+                    : store.getRoundLeaderboards(game.getId(), game.getScoreOrder())) {
+                if (!board.isEmpty()) { // 참가자를 모두 명단에서 지운 라운드는 뺀다.
+                    rounds.add(new Round(game, board));
+                }
+            }
+        }
+        // 라운드 번호는 게임에 들어온 시각이라 작을수록 먼저 한 라운드다.
+        Collections.sort(rounds, (a, b) -> Long.compare(a.getId(), b.getId()));
+        return rounds;
+    }
+
+    /** 표의 한 줄이 되는 라운드. */
+    private static final class Round {
+        final GameInfo game;
+        final List<ScoreRecord> board;
+
+        Round(GameInfo game, List<ScoreRecord> board) {
+            this.game = game;
+            this.board = board;
+        }
+
+        long getId() {
+            return board.get(0).getRoundId();
+        }
     }
 
     /**
      * 표를 그린다.
      * <pre>
-     *            1위   2위   3위
-     *            예은  지훈  민수
-     * 왕복 달리기   4     3     2
-     * 컬링         3     4     0
-     * ...
-     * 합계         7     7     2
+     *              1등   2등   3등
+     *              예은  지훈  민수
+     * 1. 왕복 달리기  3     2     1
+     * 2. 컬링       2     3     1
+     * 3. 컬링       2     0     1
+     * 합계          7     5     3
      * </pre>
      */
-    private void showTable(List<OverallScore.Row> rows) {
+    private void showTable(List<Round> rounds, List<OverallScore.Row> rows) {
         TableRow header = new TableRow(this);
         header.setBackgroundColor(HEADER_ROW_COLOR);
-        header.addView(cell(getString(R.string.overall_header_game), false, Gravity.START));
+        header.addView(cell(getString(R.string.overall_header_round), false, Gravity.START));
         for (OverallScore.Row row : rows) {
             header.addView(cell(getString(R.string.overall_header_player,
                     row.getRank(), row.getPlayer().getName()), isHighlighted(row), Gravity.CENTER));
         }
         binding.overallTable.addView(header);
 
-        for (int g = 0; g < GameCatalog.GAMES.size(); g++) {
-            if (!anyonePlayed(rows, g)) {
-                continue; // 아직 아무도 안 한 게임은 줄을 만들지 않는다.
-            }
+        for (int r = 0; r < rounds.size(); r++) {
             TableRow line = new TableRow(this);
-            line.addView(cell(getString(GameCatalog.GAMES.get(g).getTitleRes()), false, Gravity.START));
+            line.addView(cell(getString(R.string.overall_round, r + 1,
+                    getString(rounds.get(r).game.getTitleRes())), false, Gravity.START));
             for (OverallScore.Row row : rows) {
-                line.addView(cell(String.valueOf(row.getGamePoints(g)), isHighlighted(row),
+                line.addView(cell(String.valueOf(row.getRoundPoints(r)), isHighlighted(row),
                         Gravity.CENTER));
             }
             binding.overallTable.addView(line);
@@ -147,16 +177,6 @@ public class OverallResultActivity extends AppCompatActivity {
             total.addView(cell(String.valueOf(row.getTotal()), true, Gravity.CENTER));
         }
         binding.overallTable.addView(total);
-    }
-
-    // 기록이 있는 사람은 최소 1점이므로, 모두 0점이면 아무도 안 한 게임이다.
-    private static boolean anyonePlayed(List<OverallScore.Row> rows, int gameIndex) {
-        for (OverallScore.Row row : rows) {
-            if (row.getGamePoints(gameIndex) > 0) {
-                return true;
-            }
-        }
-        return false;
     }
 
     // 방금 게임을 한 사람의 칸은 굵게 보여준다.

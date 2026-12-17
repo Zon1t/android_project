@@ -1,8 +1,9 @@
 <resources>
     <string name="overall_title">종합 순위</string>
     <string name="overall_no_players">등록한 플레이어가 없습니다.</string>
-    <string name="overall_header_game">게임</string>
-    <string name="overall_header_player">%1$d위\n%2$s</string>
+    <string name="overall_header_round">라운드</string>
+    <string name="overall_round">%1$d. %2$s</string>
+    <string name="overall_header_player">%1$d등\n%2$s</string>
     <string name="overall_total">합계</string>
     <string name="overall_btn_main">메인으로</string>
     <string name="overall_btn_back">게임으로 돌아가기</string>

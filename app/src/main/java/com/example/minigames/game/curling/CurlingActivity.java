@@ -30,6 +30,7 @@ import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.core.ranking.ReplayConfirm;
 import com.example.minigames.core.ranking.RoundExit;
+import com.example.minigames.core.ranking.RoundRank;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
 import com.example.minigames.databinding.ActivityCurlingBinding;
@@ -328,7 +329,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         int count = Math.min(board.size(), CurlingConfig.LEADERBOARD_SIZE);
         for (int i = 0; i < count; i++) {
             ScoreRecord record = board.get(i);
-            text.append(getString(R.string.curling_leaderboard_row, i + 1,
+            text.append(getString(R.string.curling_leaderboard_row, RoundRank.of(board, i),
                     record.getPlayerName(), CurlingJudge.toPoints(record.getValue())));
             text.append('\n');
         }

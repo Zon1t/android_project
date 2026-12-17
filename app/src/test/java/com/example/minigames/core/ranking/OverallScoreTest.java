@@ -27,7 +27,7 @@ public class OverallScoreTest {
     @Test
     public void fourPlayers_getFourThreeTwoOne() {
         List<ScoreRecord> board = Arrays.asList(rec(B, 10), rec(A, 8), rec(D, 5), rec(C, 3));
-        Map<Integer, Integer> points = OverallScore.gamePoints(FOUR, board);
+        Map<Integer, Integer> points = OverallScore.roundPoints(FOUR, board);
         assertEquals(4, (int) points.get(B.getId()));
         assertEquals(3, (int) points.get(A.getId()));
         assertEquals(2, (int) points.get(D.getId()));
@@ -38,7 +38,7 @@ public class OverallScoreTest {
     public void tieForFirst_getsFourFourTwoOne() {
         // A의 예시: 4명 중 2명이 공동 1등이면 4, 4, 2, 1점
         List<ScoreRecord> board = Arrays.asList(rec(A, 12), rec(B, 12), rec(C, 9), rec(D, 7));
-        Map<Integer, Integer> points = OverallScore.gamePoints(FOUR, board);
+        Map<Integer, Integer> points = OverallScore.roundPoints(FOUR, board);
         assertEquals(4, (int) points.get(A.getId()));
         assertEquals(4, (int) points.get(B.getId()));
         assertEquals(2, (int) points.get(C.getId()));
@@ -48,7 +48,7 @@ public class OverallScoreTest {
     @Test
     public void tieInMiddle_sameScore() {
         List<ScoreRecord> board = Arrays.asList(rec(A, 12), rec(B, 9), rec(C, 9), rec(D, 7));
-        Map<Integer, Integer> points = OverallScore.gamePoints(FOUR, board);
+        Map<Integer, Integer> points = OverallScore.roundPoints(FOUR, board);
         assertEquals(4, (int) points.get(A.getId()));
         assertEquals(3, (int) points.get(B.getId()));
         assertEquals(3, (int) points.get(C.getId()));
@@ -59,11 +59,11 @@ public class OverallScoreTest {
     public void scaleIsParticipantCount_notRosterSize() {
         // 4명 등록, 2명만 했으면 1등 2점, 2등 1점. 안 한 사람은 0점.
         List<ScoreRecord> board = Arrays.asList(rec(C, 5), rec(A, 3));
-        List<OverallScore.Row> rows = OverallScore.calculate(FOUR, Collections.singletonList(Collections.singletonList(board)));
-        assertEquals(2, rowOf(rows, C).getGamePoints(0));
-        assertEquals(1, rowOf(rows, A).getGamePoints(0));
-        assertEquals(0, rowOf(rows, B).getGamePoints(0));
-        assertEquals(0, rowOf(rows, D).getGamePoints(0));
+        List<OverallScore.Row> rows = OverallScore.calculate(FOUR, Collections.singletonList(board));
+        assertEquals(2, rowOf(rows, C).getRoundPoints(0));
+        assertEquals(1, rowOf(rows, A).getRoundPoints(0));
+        assertEquals(0, rowOf(rows, B).getRoundPoints(0));
+        assertEquals(0, rowOf(rows, D).getRoundPoints(0));
     }
 
     @Test
@@ -71,17 +71,17 @@ public class OverallScoreTest {
         // 명단에 없는 플레이어(번호 99)는 순위에서 빠지고, 다음 사람이 1등이 된다.
         ScoreRecord ghost = new ScoreRecord(99, "예은", 100, 0);
         List<ScoreRecord> board = Arrays.asList(ghost, rec(A, 50), rec(B, 40));
-        Map<Integer, Integer> points = OverallScore.gamePoints(FOUR, board);
+        Map<Integer, Integer> points = OverallScore.roundPoints(FOUR, board);
         assertEquals(2, (int) points.get(A.getId()));
         assertEquals(1, (int) points.get(B.getId()));
         assertNull(points.get(99));
     }
 
     @Test
-    public void totals_sumAcrossGames_andRankWithTies() {
-        List<ScoreRecord> game1 = Arrays.asList(rec(A, 10), rec(B, 9), rec(C, 8), rec(D, 7)); // A4 B3 C2 D1
-        List<ScoreRecord> game2 = Arrays.asList(rec(B, 10), rec(A, 9), rec(D, 8), rec(C, 7)); // B4 A3 D2 C1
-        List<OverallScore.Row> rows = OverallScore.calculate(FOUR, Arrays.asList(Collections.singletonList(game1), Collections.singletonList(game2)));
+    public void totals_sumAcrossRounds_andRankWithTies() {
+        List<ScoreRecord> round1 = Arrays.asList(rec(A, 10), rec(B, 9), rec(C, 8), rec(D, 7)); // A4 B3 C2 D1
+        List<ScoreRecord> round2 = Arrays.asList(rec(B, 10), rec(A, 9), rec(D, 8), rec(C, 7)); // B4 A3 D2 C1
+        List<OverallScore.Row> rows = OverallScore.calculate(FOUR, Arrays.asList(round1, round2));
 
         // A 7, B 7, C 3, D 3 → 공동 1등 둘, 공동 3등 둘
         assertEquals(7, rows.get(0).getTotal());
@@ -113,32 +113,33 @@ public class OverallScoreTest {
     @Test
     public void addingPlayerWhoHasNotPlayed_doesNotChangePoints() {
         List<ScoreRecord> board = Arrays.asList(rec(A, 10), rec(B, 8));
-        Map<Integer, Integer> before = OverallScore.gamePoints(Arrays.asList(A, B), board);
-        Map<Integer, Integer> after = OverallScore.gamePoints(Arrays.asList(A, B, C), board);
+        Map<Integer, Integer> before = OverallScore.roundPoints(Arrays.asList(A, B), board);
+        Map<Integer, Integer> after = OverallScore.roundPoints(Arrays.asList(A, B, C), board);
         assertEquals(before, after);
     }
 
     @Test
-    public void roundsAreSummedPerGame() {
-        // A의 예: 컬링 1라운드 4점, 2라운드 2점이면 컬링은 6점
-        List<ScoreRecord> round1 = Arrays.asList(rec(A, 10), rec(B, 9), rec(C, 8), rec(D, 7)); // A 4점
-        List<ScoreRecord> round2 = Arrays.asList(rec(B, 10), rec(C, 9), rec(A, 8), rec(D, 7)); // A 2점
-        List<OverallScore.Row> rows = OverallScore.calculate(FOUR,
-                Collections.singletonList(Arrays.asList(round1, round2)));
-        assertEquals(6, rowOf(rows, A).getGamePoints(0));
-        assertEquals(7, rowOf(rows, B).getGamePoints(0)); // 3 + 4
-        assertEquals(5, rowOf(rows, C).getGamePoints(0)); // 2 + 3
-        assertEquals(2, rowOf(rows, D).getGamePoints(0)); // 1 + 1
+    public void roundsAreScoredSeparately_andTotalIsTheirSum() {
+        // 컬링 1라운드 4점, 2라운드 2점이면 줄은 따로 나오고 합계가 6점
+        List<ScoreRecord> round1 = Arrays.asList(rec(A, 10), rec(B, 9), rec(C, 8), rec(D, 7));
+        List<ScoreRecord> round2 = Arrays.asList(rec(B, 10), rec(C, 9), rec(A, 8), rec(D, 7));
+        List<OverallScore.Row> rows = OverallScore.calculate(FOUR, Arrays.asList(round1, round2));
+        assertEquals(4, rowOf(rows, A).getRoundPoints(0));
+        assertEquals(2, rowOf(rows, A).getRoundPoints(1));
+        assertEquals(6, rowOf(rows, A).getTotal());
+        assertEquals(7, rowOf(rows, B).getTotal()); // 3 + 4
+        assertEquals(5, rowOf(rows, C).getTotal()); // 2 + 3
+        assertEquals(2, rowOf(rows, D).getTotal()); // 1 + 1
     }
 
     @Test
     public void roundWithFewerPlayers_usesThatRoundsParticipantCount() {
         List<ScoreRecord> round1 = Arrays.asList(rec(A, 10), rec(B, 9), rec(C, 8)); // A 3점
         List<ScoreRecord> round2 = Arrays.asList(rec(B, 10), rec(A, 9));            // A 1점, C 0점
-        List<OverallScore.Row> rows = OverallScore.calculate(FOUR,
-                Collections.singletonList(Arrays.asList(round1, round2)));
-        assertEquals(4, rowOf(rows, A).getGamePoints(0));
-        assertEquals(1, rowOf(rows, C).getGamePoints(0));
-        assertEquals(0, rowOf(rows, D).getGamePoints(0));
+        List<OverallScore.Row> rows = OverallScore.calculate(FOUR, Arrays.asList(round1, round2));
+        assertEquals(3, rowOf(rows, A).getRoundPoints(0));
+        assertEquals(1, rowOf(rows, A).getRoundPoints(1));
+        assertEquals(1, rowOf(rows, C).getTotal());
+        assertEquals(0, rowOf(rows, D).getTotal());
     }
 }

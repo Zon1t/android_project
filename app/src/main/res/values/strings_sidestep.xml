@@ -19,7 +19,7 @@
 
     <string name="sidestep_result">%1$s 기록</string>
     <string name="sidestep_wrong_count">틀린 횟수: %1$d번</string>
-    <string name="sidestep_leaderboard_row">%1$d. %2$s  %3$.2f초</string>
+    <string name="sidestep_leaderboard_row">%1$d등 %2$s  %3$.2f초</string>
     <string name="sidestep_leaderboard_title">이번 라운드 순위</string>
     <string name="sidestep_btn_next">다음 사람</string>
     <string name="sidestep_btn_main">메인으로</string>
