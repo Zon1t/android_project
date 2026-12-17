@@ -21,6 +21,9 @@ public final class CurlingConfig {
     /** 신호를 이보다 적게 받으면 기록으로 인정하지 않고 다시 던진다. */
     public static final int MIN_SAMPLES = 5;
 
+    /** 평균에 쓰는 신호 개수. 측정 중에 이보다 많이 받으면 마지막 값들만 평균 낸다. */
+    public static final int AVERAGE_SAMPLES = 16;
+
     /** 화면에 보여줄 점수의 기준. 이 신호 세기보다 세면 100점. 과녁에 휴대폰을 올려 둔 값에 맞춘다. */
     public static final int FULL_POINT_RSSI = -25;
 

@@ -151,7 +151,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
         }
         showTarget(signal.hasSignal());
         if (phase == Phase.MEASURING && !finishPending && signal.hasSignal()) {
-            // 던지는 동안의 값이 섞이지 않도록, 이동 평균 대신 측정 시간에 받은 값만 모아 평균을 낸다.
+            // 던지는 동안의 값이 섞이지 않도록, 이동 평균 대신 측정 시간에 받은 값만 모아 평균을 낸다. (최근 16개)
             measurement.add(signal.getLastRssi());
         }
     }
