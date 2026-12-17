@@ -1,5 +1,9 @@
 <resources>
     <string name="help_title">%1$s 방법</string>
     <string name="help_button">게임 방법 보기</string>
-    <string name="help_close">확인</string>
+    <string name="help_page_count">%1$d장 중 %2$d번째</string>
+    <string name="help_prev">이전</string>
+    <string name="help_next">다음</string>
+    <string name="help_close">닫기</string>
+    <string name="help_done">확인</string>
 </resources>
