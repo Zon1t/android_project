@@ -1,11 +1,10 @@
 <resources>
     <string name="colorsequence_title">색깔 순서 기억하기</string>
-    <string name="colorsequence_rule">하나씩 보여주는 색을 외웠다가 같은 순서로 블록을 찍으세요. 맞히면 하나씩 늘어나고, 틀리면 바로 끝납니다.</string>
+    <string name="colorsequence_rule">보여주는 색을 외워 같은 순서로 찍으세요. 틀리면 바로 끝납니다.</string>
     <string name="colorsequence_help">점점 길어지는 색 순서를 외워서 그대로 찍습니다.\n\n1. 색깔 블록 8개를 앞에 놓습니다.\n2. 도전할 사람을 고르고 \"시작\"을 누릅니다.\n3. 화면에 색이 하나씩 나왔다가 사라집니다. 순서를 외웁니다.\n4. \"순서대로 찍으세요\"가 나오면 외운 순서대로 블록에 휴대폰 뒷면을 댑니다.\n5. 모두 맞히면 색이 하나 늘어난 순서가 다시 나옵니다. 한 번이라도 틀리면 바로 끝납니다.\n\n끝까지 맞힌 순서가 길수록 좋습니다.</string>
 
     <string name="colorsequence_player_label">도전할 사람</string>
     <string name="colorsequence_no_players">먼저 플레이어를 등록해 주세요.</string>
-    <string name="colorsequence_stopped">화면을 벗어나 게임을 취소했습니다.</string>
     <string name="colorsequence_btn_players">플레이어 등록하기</string>
     <string name="colorsequence_btn_start">시작</string>
 
@@ -14,19 +13,18 @@
     <string name="colorsequence_input">순서대로 찍으세요</string>
     <string name="colorsequence_length">%1$d개</string>
     <string name="colorsequence_progress">%1$d / %2$d</string>
+    <string name="colorsequence_resume_showing">화면을 벗어나 멈췄던 색부터 다시 보여줍니다.</string>
+    <string name="colorsequence_resume_input">화면을 벗어나서 처음부터 다시 찍으세요.</string>
 
     <string name="colorsequence_result">%1$s 기록</string>
     <string name="colorsequence_score">%1$d개</string>
-    <string name="colorsequence_first_record">첫 기록!</string>
-    <string name="colorsequence_new_best">이전 기록보다 좋아졌어요!</string>
-    <string name="colorsequence_prev_best">이전 기록: %1$d개</string>
     <string name="colorsequence_answer">%1$d번째 정답은 %2$s, 찍은 색은 %3$s입니다.</string>
-    <string name="colorsequence_leaderboard_row">%1$d. %2$s  %3$d개</string>
+    <string name="colorsequence_leaderboard_row">%1$d등 %2$s  %3$d개</string>
     <string name="colorsequence_leaderboard_title">랭킹</string>
     <string name="colorsequence_btn_next">다음 사람</string>
     <string name="colorsequence_btn_main">메인으로</string>
 
-    <string name="colorsequence_quit_message">어떻게 할까요?\n\n• 현재까지만 기록하기: 앞서 끝낸 사람 기록은 남기고, 지금 하던 판은 기록하지 않고 멈춰요.\n\n• 라운드 전체 취소: 이번에 이 게임에 들어온 뒤 끝낸 기록을 모두 취소해요. 이전 기록이 있던 사람은 이전 기록으로 돌아가요.</string>
+    <string name="colorsequence_quit_message">어떻게 할까요?\n\n• 현재까지만 기록하기: 앞서 끝낸 사람 기록은 남기고, 지금 하던 판은 기록하지 않고 멈춰요.\n\n• 라운드 전체 취소: 이번 라운드에서 끝낸 기록을 모두 지워요. 이전 라운드의 기록은 그대로예요.</string>
     <string name="colorsequence_quit">현재까지만 기록하기</string>
     <string name="colorsequence_quit_round">라운드 전체 취소</string>
     <string name="colorsequence_quit_cancel">계속하기</string>

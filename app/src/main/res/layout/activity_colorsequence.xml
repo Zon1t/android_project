@@ -89,6 +89,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="@string/colorsequence_btn_start" />
+
+            <!-- 라운드를 끝내고 메인으로 간다. -->
+            <Button
+                android:id="@+id/colorsequence_btn_exit"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/colorsequence_btn_main" />
         </LinearLayout>
 
         <!-- 게임 중 -->
@@ -163,13 +172,6 @@
                 android:gravity="center"
                 android:textAppearance="?attr/textAppearanceDisplayMedium" />
 
-            <TextView
-                android:id="@+id/colorsequence_text_best"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
 
             <TextView
                 android:id="@+id/colorsequence_text_answer"

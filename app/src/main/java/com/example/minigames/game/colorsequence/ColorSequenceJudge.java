@@ -55,6 +55,13 @@ final class ColorSequenceJudge {
         return TapResult.ROUND_CLEARED;
     }
 
+    /** 이번 순서를 처음부터 다시 찍게 한다. 순서와 기록은 그대로다. 화면을 벗어났다 돌아왔을 때 쓴다. */
+    void restartInput() {
+        if (!finished) {
+            position = 0;
+        }
+    }
+
     /** 지금 맞혀야 할 순서 전체. */
     List<ColorBlock> getSequence() {
         return Collections.unmodifiableList(sequence);
