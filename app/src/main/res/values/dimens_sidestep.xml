@@ -1,5 +1,5 @@
 <resources>
-    <dimen name="sidestep_course_cell_height">120dp</dimen>
+    <dimen name="sidestep_course_cell_height">130dp</dimen>
     <dimen name="sidestep_layout_cell_height">48dp</dimen>
     <dimen name="sidestep_cell_margin">2dp</dimen>
 </resources>

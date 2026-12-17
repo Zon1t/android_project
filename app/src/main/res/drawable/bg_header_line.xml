@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 아래쪽에만 긋는 검은 줄 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:height="2dp" android:gravity="bottom|fill_horizontal">
+        <shape><solid android:color="@color/app_ink" /></shape>
+    </item>
+</layer-list>

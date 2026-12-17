@@ -1,65 +1,73 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 바깥 레이아웃에는 여백을 주지 않는다. 코드에서 상태 바 여백을 setPadding으로 넣으면 여기 여백이 덮어써지기 때문이다. -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 상태 바와 내비게이션 바 여백은 코드에서 바깥 레이아웃과 파란 부분에 나눠 준다. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/overall_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:orientation="vertical"
     tools:context=".OverallResultActivity">
 
-    <LinearLayout
+    <com.example.minigames.core.ui.GridPanel
+        android:id="@+id/overall_panel"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:padding="24dp">
+        android:layout_height="wrap_content">
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/overall_title"
-            android:textAppearance="?attr/textAppearanceHeadlineMedium" />
-
-        <TextView
-            android:id="@+id/overall_text_empty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
             android:gravity="center"
-            android:text="@string/overall_no_players"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:paddingTop="16dp"
+            android:paddingBottom="34dp"
+            android:text="@string/overall_title"
+            android:textColor="@color/app_white"
+            android:textSize="40sp"
+            android:textStyle="bold" />
+    </com.example.minigames.core.ui.GridPanel>
 
-        <ScrollView
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="16dp"
-            android:layout_weight="1">
+    <TextView
+        android:id="@+id/overall_text_empty"
+        style="@style/App.Text.Hint"
+        android:layout_marginTop="32dp"
+        android:text="@string/overall_no_players" />
 
-            <!-- 사람이 많으면 옆으로 밀어서 본다. -->
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-                <!-- 칸은 사람(종합 순위순), 줄은 라운드, 맨 아래 줄은 합계. 코드에서 채운다. -->
-                <TableLayout
-                    android:id="@+id/overall_table"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </HorizontalScrollView>
-        </ScrollView>
-
-        <Button
-            android:id="@+id/overall_btn_main"
+        <!-- 사람이 많으면 옆으로 밀어서 본다. -->
+        <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/overall_btn_main" />
+            android:layout_marginHorizontal="20dp">
 
-        <Button
-            android:id="@+id/overall_btn_clear"
-            style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/overall_btn_clear" />
-    </LinearLayout>
+            <!-- 칸은 사람(종합 순위순), 줄은 라운드, 맨 아래 줄은 합계. 코드에서 채운다. -->
+            <TableLayout
+                android:id="@+id/overall_table"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </HorizontalScrollView>
+    </ScrollView>
 
-</FrameLayout>
+    <Button
+        android:id="@+id/overall_btn_main"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="12dp"
+        android:text="@string/overall_btn_main" />
+
+    <Button
+        android:id="@+id/overall_btn_clear"
+        style="@style/Widget.App.Button.Soft"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="12dp"
+        android:text="@string/overall_btn_clear" />
+
+    <Space
+        android:layout_width="match_parent"
+        android:layout_height="20dp" />
+</LinearLayout>

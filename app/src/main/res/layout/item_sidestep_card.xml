@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 찍어야 할 색 카드 한 장. 바깥 틀에는 지금 찍을 차례일 때만 파란 테두리를 두른다. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:padding="8dp">
+
+    <FrameLayout
+        android:id="@+id/sidestep_card"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/sidestep_course_cell_height"
+        android:background="@drawable/bg_sidestep_card">
+
+        <TextView
+            android:id="@+id/sidestep_card_number"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_marginTop="10dp"
+            android:includeFontPadding="false"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            tools:text="1" />
+
+        <ImageView
+            android:id="@+id/sidestep_card_done"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_sidestep_done" />
+
+        <TextView
+            android:id="@+id/sidestep_card_now"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_sidestep_card"
+            android:includeFontPadding="false"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="7dp"
+            android:text="@string/sidestep_now"
+            android:textColor="@color/app_ink"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/sidestep_card_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginBottom="14dp"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textSize="30sp"
+            android:textStyle="bold"
+            tools:text="빨강" />
+    </FrameLayout>
+</FrameLayout>

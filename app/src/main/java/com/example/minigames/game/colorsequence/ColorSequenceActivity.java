@@ -1,20 +1,21 @@
 package com.example.minigames.game.colorsequence;
 
 import android.content.Intent;
-import android.graphics.Color;
+import android.content.res.ColorStateList;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.ArrayAdapter;
 
-import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.ColorRes;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -35,6 +36,8 @@ import com.example.minigames.core.ranking.RoundExit;
 import com.example.minigames.core.ranking.RoundRank;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
+import com.example.minigames.core.ui.BigText;
+import com.example.minigames.core.ui.ScreenBars;
 import com.example.minigames.databinding.ActivityColorsequenceBinding;
 
 import java.util.ArrayList;
@@ -80,7 +83,7 @@ public class ColorSequenceActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        ScreenBars.onWhite(this);
         binding = ActivityColorsequenceBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
@@ -191,7 +194,7 @@ public class ColorSequenceActivity extends AppCompatActivity {
             names.add(p.getName());
         }
         ArrayAdapter<String> adapter =
-                new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
+                new ArrayAdapter<>(this, R.layout.item_player_spinner, names);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         binding.colorsequenceSpinnerPlayer.setAdapter(adapter);
         if (keep >= 0 && keep < players.size()) {
@@ -248,9 +251,8 @@ public class ColorSequenceActivity extends AppCompatActivity {
     /** 순서를 보여주기 전에 잠깐 쉬어 준비할 시간을 준다. */
     private void showSequence() {
         setPhase(Phase.SHOWING);
-        binding.colorsequenceTextGuide.setText(R.string.colorsequence_watch);
-        binding.colorsequenceTextCount.setText(
-                getString(R.string.colorsequence_length, judge.getSequence().size()));
+        showGuide(R.string.colorsequence_watch, R.color.app_hint, 16);
+        showCount(0);
         showIndex = 0;
         handler.postDelayed(() -> showColor(showIndex), ColorSequenceConfig.BEFORE_SHOW_MS);
     }
@@ -262,6 +264,7 @@ public class ColorSequenceActivity extends AppCompatActivity {
             return;
         }
         fillColor(judge.getSequence().get(index));
+        showCount(index + 1);
         handler.postDelayed(() -> {
             clearColor();
             showIndex = index + 1; // 끝까지 보여준 색은 이어서 할 때 다시 보여주지 않는다.
@@ -275,7 +278,8 @@ public class ColorSequenceActivity extends AppCompatActivity {
         binding.colorsequenceTextWarning.setText("");
         // 앞 문제에서 마지막으로 찍은 블록이 이번 문제의 첫 색일 수 있다.
         reader.resetDuplicateFilter();
-        binding.colorsequenceTextGuide.setText(R.string.colorsequence_input);
+        // 보던 것을 멈추고 찍을 차례라는 걸 알아채도록 안내를 더 크고 진하게 바꾼다.
+        showGuide(R.string.colorsequence_input, R.color.app_blue, 24);
         showProgress();
     }
 
@@ -316,19 +320,30 @@ public class ColorSequenceActivity extends AppCompatActivity {
     }
 
     private void showProgress() {
-        binding.colorsequenceTextCount.setText(getString(R.string.colorsequence_progress,
-                judge.getPosition(), judge.getSequence().size()));
+        showCount(judge.getPosition());
+    }
+
+    /** 전체 중 몇 번째인지 "12 / 19"처럼 보여준다. */
+    private void showCount(int current) {
+        binding.colorsequenceTextCount.setText(BigText.smallTotal(
+                getString(R.string.colorsequence_progress, current, judge.getSequence().size()),
+                getColor(R.color.app_ink)));
+    }
+
+    private void showGuide(@StringRes int text, @ColorRes int color, int sp) {
+        binding.colorsequenceTextGuide.setText(text);
+        binding.colorsequenceTextGuide.setTextColor(getColor(color));
+        binding.colorsequenceTextGuide.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
     }
 
     private void fillColor(ColorBlock block) {
-        binding.colorsequenceTextColor.setBackgroundColor(block.getColor());
-        binding.colorsequenceTextColor.setTextColor(textColorOn(block));
-        binding.colorsequenceTextColor.setText(block.getNameRes());
+        binding.colorsequenceViewColor.setBackgroundTintList(
+                ColorStateList.valueOf(block.getColor()));
     }
 
     private void clearColor() {
-        binding.colorsequenceTextColor.setBackgroundColor(Color.TRANSPARENT);
-        binding.colorsequenceTextColor.setText("");
+        // 원래 흰 동그라미라 흰 화면에서는 보이지 않는다.
+        binding.colorsequenceViewColor.setBackgroundTintList(null);
     }
 
     // ---------- 결과 ----------
@@ -343,7 +358,7 @@ public class ColorSequenceActivity extends AppCompatActivity {
         binding.colorsequenceTextResultPlayer.setText(
                 getString(R.string.colorsequence_result, player.getName()));
         binding.colorsequenceTextResultScore.setText(
-                getString(R.string.colorsequence_score, score));
+                BigText.smallUnit(getString(R.string.colorsequence_score, score)));
         binding.colorsequenceTextAnswer.setText(getString(R.string.colorsequence_answer,
                 judge.getPosition() + 1, getString(answer.getNameRes()),
                 getString(tapped.getNameRes())));
@@ -369,7 +384,6 @@ public class ColorSequenceActivity extends AppCompatActivity {
     private void setPhase(Phase next) {
         phase = next;
         show(binding.colorsequenceLayoutReady, next == Phase.READY);
-        show(binding.colorsequenceBtnHelp, next == Phase.READY);
         show(binding.colorsequenceLayoutPlay, isPlaying());
         show(binding.colorsequenceLayoutResult, next == Phase.RESULT);
         quitGuard.setEnabled(isPlaying());
@@ -420,11 +434,6 @@ public class ColorSequenceActivity extends AppCompatActivity {
 
     private static void show(View view, boolean visible) {
         view.setVisibility(visible ? View.VISIBLE : View.GONE);
-    }
-
-    /** 밝은 색 위에는 검은 글자, 어두운 색 위에는 흰 글자. */
-    private static int textColorOn(ColorBlock block) {
-        return ColorUtils.calculateLuminance(block.getColor()) > 0.4 ? Color.BLACK : Color.WHITE;
     }
 
     private void beep(int toneType) {

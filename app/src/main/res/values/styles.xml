@@ -1,0 +1,131 @@
+<resources>
+    <!-- 여러 화면이 함께 쓰는 모양. 글꼴은 휴대폰의 기본 고딕을 쓴다. -->
+
+    <!-- 버튼: 기본은 검정, 덜 중요한 것은 연한 파랑(Soft)이나 테두리(Outlined) -->
+    <style name="Widget.App.Button" parent="Widget.Material3.Button">
+        <item name="android:minHeight">56dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:textSize">19sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/app_white</item>
+        <item name="backgroundTint">@color/app_button_background</item>
+        <item name="shapeAppearanceOverlay">@style/Shape.App.Button</item>
+    </style>
+
+    <style name="Widget.App.Button.Soft">
+        <item name="android:textColor">@color/app_ink</item>
+        <item name="backgroundTint">@color/app_blue_soft</item>
+    </style>
+
+    <style name="Widget.App.Button.Outlined">
+        <item name="android:textColor">@color/app_ink</item>
+        <item name="backgroundTint">@color/app_white</item>
+        <item name="strokeColor">@color/app_ink</item>
+        <item name="strokeWidth">2dp</item>
+    </style>
+
+    <style name="Shape.App.Button" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">8dp</item>
+    </style>
+
+    <style name="Widget.App.HelpButton" parent="Widget.Material3.Button.IconButton">
+        <item name="icon">@drawable/ic_help</item>
+        <item name="iconTint">@color/app_blue</item>
+        <item name="iconSize">28dp</item>
+    </style>
+
+    <!-- 화면 맨 위 줄. 왼쪽과 오른쪽 글자 아래에 검은 줄을 긋는다. -->
+    <style name="App.Header" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_header_line</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingBottom">12dp</item>
+    </style>
+
+    <style name="App.HeaderText" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/app_ink</item>
+        <item name="android:textSize">19sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- 왼쪽 글자. 남는 너비를 모두 쓰고, 이름이 길면 줄인다. -->
+    <style name="App.HeaderText.Start">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:layout_marginEnd">12dp</item>
+    </style>
+
+    <!-- 준비 화면의 게임 이름 -->
+    <style name="App.HeaderText.Title" parent="App.HeaderText.Start">
+        <item name="android:textSize">30sp</item>
+    </style>
+
+    <style name="App.Text" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/app_ink</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <style name="App.Text.Label">
+        <item name="android:textSize">19sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- 게임 중 안내: 연한 회색의 작은 글씨 -->
+    <style name="App.Text.Hint">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/app_hint</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="App.Text.Warning">
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/app_red</item>
+        <item name="android:textSize">19sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- 라운드 순위 목록 -->
+    <style name="App.Text.Leaderboard">
+        <item name="android:lineSpacingExtra">6dp</item>
+        <item name="android:textSize">19sp</item>
+    </style>
+
+    <!-- 점수와 시간처럼 크게 보여주는 파란 숫자. 자리가 모자라면 저절로 작아진다. -->
+    <style name="App.BigNumber" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">144dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/app_blue</item>
+        <item name="android:textStyle">bold</item>
+        <item name="autoSizeTextType">uniform</item>
+        <item name="autoSizeMinTextSize">24dp</item>
+        <item name="autoSizeMaxTextSize">130dp</item>
+        <item name="autoSizeStepGranularity">2dp</item>
+    </style>
+
+    <style name="App.PlayerSpinner" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:background">@drawable/bg_spinner</item>
+        <item name="android:popupBackground">@color/app_white</item>
+        <item name="android:spinnerMode">dropdown</item>
+    </style>
+</resources>

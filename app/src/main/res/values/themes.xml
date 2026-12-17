@@ -1,3 +1,18 @@
 <resources>
-    <style name="Theme.MiniGames" parent="Theme.Material3.DayNight.NoActionBar" />
+    <!-- 디자인이 흰 바탕 하나라서 휴대폰이 어두운 모드여도 밝은 화면으로 보여준다. -->
+    <style name="Theme.MiniGames" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/app_blue</item>
+        <item name="colorOnPrimary">@color/app_white</item>
+        <item name="colorError">@color/app_red</item>
+        <item name="android:colorBackground">@color/app_white</item>
+        <item name="colorOnBackground">@color/app_ink</item>
+        <item name="colorSurface">@color/app_white</item>
+        <item name="colorSurfaceContainer">@color/app_white</item>
+        <item name="colorSurfaceContainerHigh">@color/app_white</item>
+        <item name="colorOnSurface">@color/app_ink</item>
+        <item name="colorOnSurfaceVariant">@color/app_hint</item>
+        <item name="colorOutline">@color/app_line</item>
+        <item name="materialButtonStyle">@style/Widget.App.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.App.Button.Outlined</item>
+    </style>
 </resources>

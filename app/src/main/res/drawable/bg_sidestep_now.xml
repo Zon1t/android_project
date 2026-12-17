@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 지금 찍을 카드를 감싸는 파란 테두리 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <stroke android:width="5dp" android:color="@color/app_blue" />
+    <corners android:radius="24dp" />
+</shape>

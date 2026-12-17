@@ -1,0 +1,6 @@
+<!-- 세로가 긴 휴대폰에서는 그림과 카드를 더 크게 보여준다. -->
+<resources>
+    <dimen name="curling_target_height">400dp</dimen>
+    <dimen name="shuttlerun_graph_height">300dp</dimen>
+    <dimen name="sidestep_course_cell_height">200dp</dimen>
+</resources>

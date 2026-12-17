@@ -10,7 +10,7 @@ import android.view.View;
 import android.widget.TableRow;
 import android.widget.TextView;
 
-import androidx.activity.EdgeToEdge;
+import androidx.annotation.ColorRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -22,6 +22,7 @@ import com.example.minigames.core.player.PlayerStore;
 import com.example.minigames.core.ranking.OverallScore;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.core.ranking.ScoreRecord;
+import com.example.minigames.core.ui.ScreenBars;
 import com.example.minigames.databinding.ActivityOverallResultBinding;
 
 import java.util.ArrayList;
@@ -34,7 +35,7 @@ import java.util.List;
  * 같은 게임을 두 라운드 했으면 줄도 두 개다. 끝낸 사람이 없는 라운드는 줄이 없다.
  * 계산은 {@link OverallScore}가 한다.
  *
- * <p>게임 결과 화면에서 여는 법 (방금 한 사람의 줄을 굵게 보여준다):
+ * <p>게임 결과 화면에서 여는 법 (방금 한 사람의 칸을 파란 글자로 보여준다):
  * <pre>
  * OverallResultActivity.open(this, player.getId());
  * </pre>
@@ -43,11 +44,14 @@ public class OverallResultActivity extends AppCompatActivity {
 
     private static final String EXTRA_PLAYER_ID = "playerId";
     private static final int NO_PLAYER = -1;
-    private static final int CELL_PADDING_H_DP = 12;
-    private static final int CELL_PADDING_V_DP = 10;
-    private static final int CELL_SP = 16;
-    // 합계 줄과 머리글 줄의 배경. 반투명 회색이라 밝은 테마와 어두운 테마 모두에서 보인다.
-    private static final int HEADER_ROW_COLOR = 0x22888888;
+    private static final int HEADER_SP = 17;
+    private static final int POINTS_SP = 20;
+    private static final int TOTAL_SP = 28;
+    private static final int ROW_HEIGHT_DP = 76;
+    private static final int ROUND_WIDTH_DP = 126;
+    // 사람 칸은 남는 너비를 똑같이 나눈다. 사람이 많아 이보다 좁아지면 옆으로 밀어서 본다.
+    private static final int PLAYER_MIN_WIDTH_DP = 54;
+    private static final int TABLE_MARGIN_DP = 20;
 
     private ActivityOverallResultBinding binding;
     private int highlightId;
@@ -66,12 +70,13 @@ public class OverallResultActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        ScreenBars.onBlueTop(this);
         binding = ActivityOverallResultBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            view.setPadding(bars.left, 0, bars.right, bars.bottom);
+            binding.overallPanel.setPadding(0, bars.top, 0, 0); // 상태 바 뒤까지 파랗게 보인다.
             return insets;
         });
 
@@ -152,50 +157,70 @@ public class OverallResultActivity extends AppCompatActivity {
      * </pre>
      */
     private void showTable(List<Round> rounds, List<OverallScore.Row> rows) {
-        TableRow header = new TableRow(this);
-        header.setBackgroundColor(HEADER_ROW_COLOR);
-        header.addView(cell(getString(R.string.overall_header_round), false, Gravity.START));
+        int tableWidth = getResources().getDisplayMetrics().widthPixels - dp(TABLE_MARGIN_DP) * 2;
+        int playerWidth = Math.max(dp(PLAYER_MIN_WIDTH_DP),
+                (tableWidth - dp(ROUND_WIDTH_DP)) / rows.size());
+
+        TableRow header = addRow(R.drawable.bg_row_line);
+        header.addView(roundCell(getString(R.string.overall_header_round), R.color.app_ink));
         for (OverallScore.Row row : rows) {
-            header.addView(cell(getString(R.string.overall_header_player,
-                    row.getRank(), row.getPlayer().getName()), isHighlighted(row), Gravity.CENTER));
+            header.addView(playerCell(getString(R.string.overall_header_player,
+                            row.getRank(), row.getPlayer().getName()),
+                    HEADER_SP, playerWidth, colorFor(row)));
         }
-        binding.overallTable.addView(header);
 
         for (int r = 0; r < rounds.size(); r++) {
-            TableRow line = new TableRow(this);
-            line.addView(cell(getString(R.string.overall_round, r + 1,
-                    getString(rounds.get(r).game.getTitleRes())), false, Gravity.START));
+            TableRow line = addRow(R.drawable.bg_row_line);
+            line.addView(roundCell(getString(R.string.overall_round, r + 1,
+                    getString(rounds.get(r).game.getTitleRes())), R.color.app_ink));
             for (OverallScore.Row row : rows) {
-                line.addView(cell(String.valueOf(row.getRoundPoints(r)), isHighlighted(row),
-                        Gravity.CENTER));
+                line.addView(playerCell(String.valueOf(row.getRoundPoints(r)),
+                        POINTS_SP, playerWidth, colorFor(row)));
             }
-            binding.overallTable.addView(line);
         }
 
-        TableRow total = new TableRow(this);
-        total.setBackgroundColor(HEADER_ROW_COLOR);
-        total.addView(cell(getString(R.string.overall_total), true, Gravity.START));
+        TableRow total = addRow(R.color.app_blue_soft);
+        total.addView(roundCell(getString(R.string.overall_total), R.color.app_blue));
         for (OverallScore.Row row : rows) {
-            total.addView(cell(String.valueOf(row.getTotal()), true, Gravity.CENTER));
+            total.addView(playerCell(String.valueOf(row.getTotal()),
+                    TOTAL_SP, playerWidth, R.color.app_blue));
         }
-        binding.overallTable.addView(total);
     }
 
-    // 방금 게임을 한 사람의 칸은 굵게 보여준다.
-    private boolean isHighlighted(OverallScore.Row row) {
-        return row.getPlayer().getId() == highlightId;
+    // 방금 게임을 한 사람의 칸은 파란 글자로 보여준다.
+    @ColorRes
+    private int colorFor(OverallScore.Row row) {
+        return row.getPlayer().getId() == highlightId ? R.color.app_blue : R.color.app_ink;
     }
 
-    private TextView cell(String text, boolean bold, int gravity) {
+    private TableRow addRow(int background) {
+        TableRow row = new TableRow(this);
+        row.setBackgroundResource(background);
+        binding.overallTable.addView(row);
+        return row;
+    }
+
+    private TextView roundCell(String text, @ColorRes int color) {
+        TextView view = cell(text, HEADER_SP, dp(ROUND_WIDTH_DP), color);
+        view.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        view.setPadding(dp(14), 0, dp(4), 0);
+        return view;
+    }
+
+    private TextView playerCell(String text, int sp, int width, @ColorRes int color) {
+        TextView view = cell(text, sp, width, color);
+        view.setGravity(Gravity.CENTER);
+        return view;
+    }
+
+    private TextView cell(String text, int sp, int width, @ColorRes int color) {
         TextView view = new TextView(this);
         view.setText(text);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, CELL_SP);
-        view.setTypeface(null, bold ? Typeface.BOLD : Typeface.NORMAL);
-        view.setGravity(gravity | Gravity.CENTER_VERTICAL);
-        view.setPadding(dp(CELL_PADDING_H_DP), dp(CELL_PADDING_V_DP),
-                dp(CELL_PADDING_H_DP), dp(CELL_PADDING_V_DP));
-        view.setLayoutParams(new TableRow.LayoutParams(
-                TableRow.LayoutParams.WRAP_CONTENT, TableRow.LayoutParams.MATCH_PARENT));
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        view.setTypeface(null, Typeface.BOLD);
+        view.setTextColor(getColor(color));
+        view.setMinHeight(dp(ROW_HEIGHT_DP));
+        view.setLayoutParams(new TableRow.LayoutParams(width, TableRow.LayoutParams.MATCH_PARENT));
         return view;
     }
 

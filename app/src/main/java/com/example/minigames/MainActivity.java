@@ -6,10 +6,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Button;
-import android.widget.LinearLayout;
 
-import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
@@ -21,9 +18,11 @@ import androidx.core.view.WindowInsetsCompat;
 import com.example.minigames.core.player.PlayerSetupActivity;
 import com.example.minigames.core.player.PlayerStore;
 import com.example.minigames.core.ranking.RoundExit;
+import com.example.minigames.core.ui.ScreenBars;
 import com.example.minigames.databinding.ActivityMainBinding;
+import com.example.minigames.databinding.ItemMainGameBinding;
 
-/** 게임 선택 화면. 게임 목록은 {@link GameCatalog}에서 읽어 버튼으로 만든다. */
+/** 게임 선택 화면. 게임 목록은 {@link GameCatalog}에서 읽어 한 줄씩 만든다. */
 public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
@@ -35,15 +34,17 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        ScreenBars.onBlueTop(this);
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
         // 상태 바와 내비게이션 바에 화면 내용이 가려지지 않도록 여백을 준다.
+        // 위쪽 여백은 파란 부분에 줘서 상태 바 뒤까지 파랗게 보이게 한다.
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            view.setPadding(bars.left, 0, bars.right, bars.bottom);
+            binding.mainPanel.setPadding(0, bars.top, 0, 0);
             return insets;
         });
 
@@ -77,16 +78,16 @@ public class MainActivity extends AppCompatActivity {
         binding.mainBtnPlayers.setText(getString(R.string.main_btn_players, count));
     }
 
-    // GameCatalog의 게임마다 버튼을 하나씩 만든다. 게임이 없으면 안내 문구를 보여준다.
+    // GameCatalog의 게임마다 한 줄씩 만든다. 게임이 없으면 안내 문구를 보여준다.
     private void showGames() {
         binding.mainTextEmpty.setVisibility(GameCatalog.GAMES.isEmpty() ? View.VISIBLE : View.GONE);
         for (GameInfo game : GameCatalog.GAMES) {
-            Button button = new Button(this);
-            button.setText(game.getTitleRes());
-            button.setOnClickListener(v -> startActivity(new Intent(this, game.getActivity())));
-            binding.mainGameList.addView(button, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT));
+            ItemMainGameBinding row = ItemMainGameBinding.inflate(
+                    getLayoutInflater(), binding.mainGameList, true);
+            row.mainGameTitle.setText(game.getTitleRes());
+            row.mainGameAbility.setText(game.getAbilityRes());
+            row.getRoot().setOnClickListener(
+                    v -> startActivity(new Intent(this, game.getActivity())));
         }
     }
 }

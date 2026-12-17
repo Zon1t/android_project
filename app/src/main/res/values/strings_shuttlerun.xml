@@ -1,10 +1,11 @@
 <resources>
     <string name="shuttlerun_title">왕복 달리기</string>
+    <string name="shuttlerun_ability">스피드</string>
     <string name="shuttlerun_rule">처음 찍은 기둥에서 출발해 두 기둥을 번갈아 %1$d번 찍으세요. 빠를수록 좋습니다.</string>
     <string name="shuttlerun_help">기둥 2개 사이를 오가며 태그를 찍는 시간을 잽니다. 시간이 짧을수록 좋습니다.\n\n1. 기둥 2개에 NFC 태그를 하나씩 붙입니다. 어떤 태그든 쓸 수 있습니다.\n2. 도전할 사람을 고르고 출발할 기둥 앞에 섭니다.\n3. 처음 찍은 태그가 출발 기둥이 되고, 바로 시간이 시작됩니다. 다른 태그가 먼저 찍히지 않게 조심하세요.\n4. 그다음 찍은 다른 태그가 반대 기둥이 됩니다. 두 기둥을 번갈아 찍습니다.\n5. 처음 찍은 것을 포함해 모두 %1$d번 찍으면 끝납니다.\n\n같은 기둥을 연달아 찍으면 세지 않습니다. 달리는 중에 화면을 벗어나면 그 판은 취소되고 처음부터 다시 합니다.</string>
 
     <string name="shuttlerun_player_label">도전할 사람</string>
-    <string name="shuttlerun_ready">출발 기둥에 폰 뒷면을 대면 시작합니다.</string>
+    <string name="shuttlerun_ready">출발 기둥에 폰 뒷면을\n대면 시작합니다.</string>
     <string name="shuttlerun_stopped">화면을 벗어나 이번 판을 취소했습니다. 출발 기둥을 찍으면 처음부터 다시 시작합니다.</string>
     <string name="shuttlerun_ready_again">좋아요! 출발 기둥을 다시 찍으면 시작합니다.</string>
     <string name="shuttlerun_no_players">먼저 플레이어를 등록해 주세요.</string>
@@ -15,6 +16,8 @@
     <string name="shuttlerun_count">%1$d / %2$d</string>
     <string name="shuttlerun_next_other">반대 기둥으로!</string>
     <string name="shuttlerun_next_start">출발 기둥으로!</string>
+    <string name="shuttlerun_pole_start">출발 기둥</string>
+    <string name="shuttlerun_pole_other">반대 기둥</string>
     <string name="shuttlerun_warn_same_pole">방금 찍은 기둥입니다. 반대편으로 가세요.</string>
     <string name="shuttlerun_warn_unknown_tag">이 게임의 기둥 태그가 아닙니다.</string>
 

@@ -1,5 +1,6 @@
 <resources>
     <string name="colormatch_title">색깔 맞추기</string>
+    <string name="colormatch_ability">집중력</string>
     <string name="colormatch_rule">%1$d초 동안 글자의 뜻 말고 &lt;b&gt;글자 색깔&lt;/b&gt;과 같은 블록을 찍으세요. 맞히면 +1점, 틀리면 -1점.</string>
     <string name="colormatch_help">글자의 뜻에 속지 않고 글자의 색깔을 맞히는 게임입니다.\n\n1. 색깔 블록 8개를 앞에 놓습니다.\n2. 도전할 사람을 고르고 \"시작\"을 누르면 %1$d초를 센 뒤 문제가 나옵니다.\n3. 글자의 뜻이 아니라 글자의 색깔과 같은 블록에 휴대폰 뒷면을 댑니다.\n   예: 빨간색으로 쓴 \"노랑\" → 빨강 블록\n4. 맞히면 +1점, 틀리면 -1점이고 바로 다음 문제로 넘어갑니다.\n\n%2$d초 동안 얻은 점수가 높을수록 좋습니다.</string>
 
@@ -10,8 +11,9 @@
     <string name="colormatch_btn_start">시작</string>
 
     <string name="colormatch_playing_player">%1$s 도전 중</string>
+    <string name="colormatch_hint">글자의 뜻 말고 글자 색깔과 같은 블록</string>
+    <string name="colormatch_remaining_label">남은 시간</string>
     <string name="colormatch_remaining">%1$s초</string>
-    <string name="colormatch_score">점수 %1$d</string>
     <string name="colormatch_correct">정답!</string>
     <string name="colormatch_wrong">땡! -1</string>
     <string name="colormatch_not_block">색깔 블록이 아닙니다</string>
