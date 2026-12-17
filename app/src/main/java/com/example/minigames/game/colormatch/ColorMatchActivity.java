@@ -3,8 +3,11 @@ package com.example.minigames.game.colormatch;
 import android.content.Intent;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.text.Html;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -50,6 +53,9 @@ public class ColorMatchActivity extends AppCompatActivity {
     private static final int TONE_VOLUME = 100;
     private static final int TONE_SHORT_MS = 120;
     private static final int TONE_END_MS = 600;
+    // 태그가 찍혔다는 걸 손으로도 알 수 있게 진동한다. 틀리면 조금 길게.
+    private static final long VIBRATE_CORRECT_MS = 40;
+    private static final long VIBRATE_WRONG_MS = 150;
     private static final long ONE_SECOND_MS = 1_000;
 
     private ActivityColormatchBinding binding;
@@ -203,12 +209,14 @@ public class ColorMatchActivity extends AppCompatActivity {
         switch (game.answer(block, now)) {
             case CORRECT:
                 beep(ToneGenerator.TONE_PROP_ACK, TONE_SHORT_MS);
+                vibrate(VIBRATE_CORRECT_MS);
                 showFeedback(getString(R.string.colormatch_correct), ColorBlock.GREEN.getColor());
                 showQuestion();
                 showStatus(now);
                 break;
             case WRONG:
                 beep(ToneGenerator.TONE_PROP_NACK, TONE_SHORT_MS);
+                vibrate(VIBRATE_WRONG_MS);
                 showFeedback(getString(R.string.colormatch_wrong), ColorBlock.RED.getColor());
                 showQuestion();
                 showStatus(now);
@@ -270,11 +278,10 @@ public class ColorMatchActivity extends AppCompatActivity {
 
     // ---------- 게임 ----------
 
-    /** 이미 기록이 있는 사람이면 다시 할지 먼저 묻는다. */
+    /** 이번 라운드에 이미 한 사람이면 다시 할지 먼저 묻는다. 이전 라운드 기록은 상관없다. */
     private void startOrAskReplay() {
         Player selected = selectedPlayer();
-        if (selected != null
-                && rankingStore.load(ColorMatchConfig.GAME_ID).hasRecord(selected.getId())) {
+        if (selected != null && round.hasRecord(selected.getId())) {
             ReplayConfirm.show(this, selected.getName(), this::startCountdown);
         } else {
             startCountdown();
@@ -329,10 +336,6 @@ public class ColorMatchActivity extends AppCompatActivity {
     private void finishGame() {
         beep(ToneGenerator.TONE_PROP_BEEP2, TONE_END_MS);
         int score = game.getScore();
-
-        // 저장하면 이전 기록이 사라지므로 먼저 읽어 둔다.
-        ScoreRecord prevBest = rankingStore.load(ColorMatchConfig.GAME_ID)
-                .getPersonalBest(challenger.getId(), ScoreOrder.HIGHER_IS_BETTER);
         round.record(challenger, score);
 
         binding.colormatchTextResultPlayer.setText(
@@ -340,21 +343,13 @@ public class ColorMatchActivity extends AppCompatActivity {
         binding.colormatchTextResultScore.setText(getString(R.string.colormatch_result_score, score));
         binding.colormatchTextResultDetail.setText(getString(R.string.colormatch_result_detail,
                 game.getCorrectCount(), game.getWrongCount()));
-        if (prevBest == null) {
-            binding.colormatchTextBest.setText(R.string.colormatch_first_record);
-        } else if (score > prevBest.getValue()) {
-            binding.colormatchTextBest.setText(R.string.colormatch_new_best);
-        } else {
-            binding.colormatchTextBest.setText(
-                    getString(R.string.colormatch_prev_best, (int) prevBest.getValue()));
-        }
         showLeaderboard();
         setPhase(Phase.RESULT);
     }
 
+    // 이번 라운드의 순위.
     private void showLeaderboard() {
-        List<ScoreRecord> board = rankingStore.getLeaderboard(
-                ColorMatchConfig.GAME_ID, ScoreOrder.HIGHER_IS_BETTER);
+        List<ScoreRecord> board = round.getLeaderboard(ScoreOrder.HIGHER_IS_BETTER);
         StringBuilder text = new StringBuilder();
         int count = Math.min(board.size(), ColorMatchConfig.LEADERBOARD_SIZE);
         for (int i = 0; i < count; i++) {
@@ -443,6 +438,18 @@ public class ColorMatchActivity extends AppCompatActivity {
     private void beep(int toneType, int durationMs) {
         if (tone != null) {
             tone.startTone(toneType, durationMs);
+        }
+    }
+
+    private void vibrate(long ms) {
+        Vibrator vibrator = getSystemService(Vibrator.class);
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
+        } else {
+            vibrator.vibrate(ms); // 안드로이드 8 미만은 예전 방법만 있다.
         }
     }
 }

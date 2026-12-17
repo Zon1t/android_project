@@ -16,6 +16,8 @@
         android:name="android.hardware.bluetooth_le"
         android:required="false" />
     <uses-permission android:name="android.permission.NFC" />
+    <!-- 색깔 맞추기에서 태그를 찍을 때 진동한다. 설치할 때 자동으로 허용되는 권한이다. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
     <application
