@@ -21,8 +21,8 @@ public final class CurlingConfig {
     /** 신호를 이보다 적게 받으면 기록으로 인정하지 않고 다시 던진다. */
     public static final int MIN_SAMPLES = 5;
 
-    /** 화면에 보여줄 점수의 기준. 이 신호 세기면 100점, 과녁에 휴대폰을 올려 둔 값에 맞춘다. */
-    public static final int FULL_POINT_RSSI = -35;
+    /** 화면에 보여줄 점수의 기준. 이 신호 세기보다 세면 100점. 과녁에 휴대폰을 올려 둔 값에 맞춘다. */
+    public static final int FULL_POINT_RSSI = -25;
 
     /** 이 신호 세기보다 약하면 0점. 던져 보니 멀리서도 점수가 높아 올렸다. 더 멀리까지 점수를 주려면 값을 낮춘다. */
     public static final int ZERO_POINT_RSSI = -61;
