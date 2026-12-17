@@ -32,6 +32,7 @@ import com.example.minigames.core.player.PlayerStore;
 import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.core.ranking.ReplayConfirm;
+import com.example.minigames.core.ranking.RoundExit;
 import com.example.minigames.core.ranking.RoundRank;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
@@ -64,6 +65,8 @@ public class ColorMatchActivity extends AppCompatActivity {
     private RankingStore rankingStore;
     // 이번 라운드. 이 화면에 들어올 때 시작한다. 기록을 저장하고, "라운드 전체 취소"로 되돌린다.
     private GameRound round;
+    // "메인으로": 라운드를 끝낼지 묻고 이번 라운드 결과를 보여준 뒤 나간다.
+    private RoundExit roundExit;
     // 그만두기 창. 떠 있는 동안에는 태그를 받지 않고, 그사이 끝난 판은 창을 닫을 때까지 저장을 미룬다.
     private AlertDialog quitDialog;
     private boolean finishPending;
@@ -127,6 +130,9 @@ public class ColorMatchActivity extends AppCompatActivity {
         reader = new NfcReader(this, this::onTag);
         rankingStore = new RankingStore(this);
         round = new GameRound(rankingStore, ColorMatchConfig.GAME_ID);
+        // 게임 중 그만두기(quitGuard)보다 먼저 만들어야 게임 중에는 quitGuard가 뒤로 가기를 받는다.
+        roundExit = new RoundExit(this, round, ScoreOrder.HIGHER_IS_BETTER,
+                value -> getString(R.string.colormatch_result_score, (int) value));
         tone = createTone();
 
         long seconds = ColorMatchConfig.DURATION_MS / ONE_SECOND_MS;
@@ -139,7 +145,8 @@ public class ColorMatchActivity extends AppCompatActivity {
         binding.colormatchBtnNext.setOnClickListener(v -> nextChallenger());
         binding.colormatchBtnOverall.setOnClickListener(
                 v -> OverallResultActivity.open(this, challenger.getId()));
-        binding.colormatchBtnMain.setOnClickListener(v -> finish());
+        binding.colormatchBtnMain.setOnClickListener(v -> roundExit.start());
+        binding.colormatchBtnExit.setOnClickListener(v -> roundExit.start());
 
         // 게임 중에 뒤로 가기가 눌려도 바로 끝나지 않게 한다.
         quitGuard = new OnBackPressedCallback(false) {

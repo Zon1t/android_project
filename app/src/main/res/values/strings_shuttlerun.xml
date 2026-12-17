@@ -20,7 +20,7 @@
 
     <string name="shuttlerun_result">%1$s 기록</string>
     <string name="shuttlerun_leaderboard_title">랭킹</string>
-    <string name="shuttlerun_leaderboard_row">%1$d. %2$s  %3$s초</string>
+    <string name="shuttlerun_leaderboard_row">%1$d등 %2$s  %3$s초</string>
     <string name="shuttlerun_btn_next">다음 사람</string>
     <string name="shuttlerun_btn_main">메인으로</string>
 
