@@ -27,4 +27,18 @@ public class ThrowMeasurementTest {
         measurement.add(-71);
         assertEquals(-67, measurement.getAverage(), 0.001);
     }
+
+    @Test
+    public void 신호가_많으면_마지막_값들만_평균을_낸다() {
+        ThrowMeasurement measurement = new ThrowMeasurement();
+        // 측정 직후의 흔들린 값 4개는 평균에서 빠져야 한다.
+        for (int i = 0; i < 4; i++) {
+            measurement.add(-90);
+        }
+        for (int i = 0; i < CurlingConfig.AVERAGE_SAMPLES; i++) {
+            measurement.add(-50);
+        }
+        assertEquals(-50, measurement.getAverage(), 0.001);
+        assertEquals(CurlingConfig.AVERAGE_SAMPLES + 4, measurement.getCount());
+    }
 }
