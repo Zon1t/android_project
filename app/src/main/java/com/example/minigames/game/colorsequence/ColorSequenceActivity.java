@@ -31,6 +31,8 @@ import com.example.minigames.core.player.PlayerStore;
 import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.core.ranking.ReplayConfirm;
+import com.example.minigames.core.ranking.RoundExit;
+import com.example.minigames.core.ranking.RoundRank;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
 import com.example.minigames.databinding.ActivityColorsequenceBinding;
@@ -43,6 +45,7 @@ import java.util.Random;
  * 색깔 순서 기억하기 화면. 하나씩 보여주는 색을 외웠다가 같은 순서로 블록을 찍는다.
  *
  * <p>진행: 준비(READY) → 보여주기(SHOWING) ↔ 찍기(INPUT) → 틀리면 RESULT → 다음 사람은 READY
+ * 게임 중에 화면을 벗어났다 돌아오면 이어서 한다. 보여주던 중이면 멈춘 색부터, 찍던 중이면 처음부터 다시 찍는다.
  * 문제 출제와 판정은 {@link ColorSequenceJudge}가 하고, 이 화면은 보여주기만 한다.
  */
 public class ColorSequenceActivity extends AppCompatActivity {
@@ -60,6 +63,8 @@ public class ColorSequenceActivity extends AppCompatActivity {
     private RankingStore rankingStore;
     // 이번 라운드. 이 화면에 들어올 때 시작한다. 기록을 저장하고, "라운드 전체 취소"로 되돌린다.
     private GameRound round;
+    // "메인으로": 라운드를 끝낼지 묻고 이번 라운드 결과를 보여준 뒤 나간다.
+    private RoundExit roundExit;
     private OnBackPressedCallback quitGuard;
     // 그만두기 창. 떠 있는 동안에는 태그를 받지 않아서, 그사이 게임이 끝나 기록되는 일이 없다.
     private AlertDialog quitDialog;
@@ -69,8 +74,8 @@ public class ColorSequenceActivity extends AppCompatActivity {
     private ColorSequenceJudge judge;
     /** 다음에 보여줄 색의 번호. 멈췄다가 이어서 보여줄 때 쓴다. */
     private int showIndex;
-    /** 화면을 벗어나 게임을 취소했는지. 돌아왔을 때 취소 안내가 지워지지 않게 한다. */
-    private boolean interrupted;
+    /** 게임 중에 화면을 벗어나 멈췄는지. 돌아오면 이어서 한다. */
+    private boolean paused;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -87,6 +92,9 @@ public class ColorSequenceActivity extends AppCompatActivity {
         reader = new NfcReader(this, this::onTag);
         rankingStore = new RankingStore(this);
         round = new GameRound(rankingStore, rankingId());
+        // 게임 중 그만두기(quitGuard)보다 먼저 만들어야 게임 중에는 quitGuard가 뒤로 가기를 받는다.
+        roundExit = new RoundExit(this, round, ScoreOrder.HIGHER_IS_BETTER,
+                value -> getString(R.string.colorsequence_score, (int) value));
 
         binding.colorsequenceBtnHelp.setOnClickListener(view -> showHelp());
         binding.colorsequenceBtnPlayers.setOnClickListener(
@@ -95,7 +103,8 @@ public class ColorSequenceActivity extends AppCompatActivity {
         binding.colorsequenceBtnNext.setOnClickListener(view -> nextPlayer());
         binding.colorsequenceBtnOverall.setOnClickListener(
                 view -> OverallResultActivity.open(this, player.getId()));
-        binding.colorsequenceBtnMain.setOnClickListener(view -> finish());
+        binding.colorsequenceBtnMain.setOnClickListener(view -> roundExit.start());
+        binding.colorsequenceBtnExit.setOnClickListener(view -> roundExit.start());
 
         // 게임 중에 뒤로 가기가 눌려도 바로 끝나지 않게 한다.
         quitGuard = new OnBackPressedCallback(false) {
@@ -112,14 +121,17 @@ public class ColorSequenceActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (phase == Phase.READY && !interrupted) {
+        if (phase == Phase.READY) {
             loadReady(); // 플레이어 등록 화면에서 돌아왔을 수 있다.
         }
-        interrupted = false;
         if (reader.getStatus() == NfcStatus.READY) {
             reader.start(false); // 찍을 때 나는 시스템 소리가 "찍혔다"는 신호가 된다.
         } else if (needsNfc()) {
             reader.showNfcGuide();
+        }
+        if (paused) {
+            paused = false;
+            resumeGame();
         }
     }
 
@@ -127,15 +139,29 @@ public class ColorSequenceActivity extends AppCompatActivity {
     protected void onPause() {
         reader.stop();
         if (isPlaying()) {
-            // 화면을 벗어나면 태그를 읽을 수 없으므로 이번 판은 취소한다. 기록도 남기지 않는다.
-            cancelGame();
-            if (quitDialog != null) {
-                quitDialog.dismiss();
-            }
-            binding.colorsequenceTextNotice.setText(R.string.colorsequence_stopped);
-            interrupted = true;
+            // 화면을 벗어나면 보지도 찍지도 못하므로 멈춘다. 판은 그대로 두고 돌아오면 이어서 한다.
+            // 보여주던 색은 끝까지 보여주지 못했으므로 showIndex가 그 색에 머물러 있다.
+            handler.removeCallbacksAndMessages(null);
+            clearColor();
+            paused = true;
         }
         super.onPause();
+    }
+
+    /** 화면을 벗어났다 돌아왔을 때 이어서 한다. */
+    private void resumeGame() {
+        if (phase == Phase.SHOWING) {
+            binding.colorsequenceTextWarning.setText(R.string.colorsequence_resume_showing);
+            if (!isQuitDialogShowing()) { // 그만두기 창이 떠 있으면 창을 닫을 때 이어서 보여준다.
+                handler.postDelayed(() -> showColor(showIndex), ColorSequenceConfig.BEFORE_SHOW_MS);
+            }
+        } else if (phase == Phase.INPUT) {
+            // 어디까지 찍었는지 헷갈릴 수 있어 이번 순서를 처음부터 다시 찍는다.
+            judge.restartInput();
+            reader.resetDuplicateFilter();
+            showProgress();
+            binding.colorsequenceTextWarning.setText(R.string.colorsequence_resume_input);
+        }
     }
 
     // ---------- 개발용 화면에서 바꾸는 부분 ----------
@@ -202,8 +228,8 @@ public class ColorSequenceActivity extends AppCompatActivity {
             return;
         }
         Player selected = players.get(index);
-        if (rankingStore.load(rankingId()).hasRecord(selected.getId())) {
-            // 이미 기록이 있는 사람이면 다시 할지 먼저 묻는다.
+        if (round.hasRecord(selected.getId())) {
+            // 이번 라운드에 이미 기록이 있는 사람이면 다시 할지 먼저 묻는다.
             ReplayConfirm.show(this, selected.getName(), () -> begin(selected));
         } else {
             begin(selected);
@@ -246,6 +272,7 @@ public class ColorSequenceActivity extends AppCompatActivity {
 
     private void startInput() {
         setPhase(Phase.INPUT);
+        binding.colorsequenceTextWarning.setText("");
         // 앞 문제에서 마지막으로 찍은 블록이 이번 문제의 첫 색일 수 있다.
         reader.resetDuplicateFilter();
         binding.colorsequenceTextGuide.setText(R.string.colorsequence_input);
@@ -311,9 +338,6 @@ public class ColorSequenceActivity extends AppCompatActivity {
         long score = judge.getScore();
         ColorBlock answer = judge.getSequence().get(judge.getPosition());
 
-        // 저장하면 이전 기록이 사라지므로 먼저 읽어 둔다.
-        ScoreRecord best = rankingStore.load(rankingId())
-                .getPersonalBest(player.getId(), ScoreOrder.HIGHER_IS_BETTER);
         round.record(player, score);
 
         binding.colorsequenceTextResultPlayer.setText(
@@ -323,26 +347,18 @@ public class ColorSequenceActivity extends AppCompatActivity {
         binding.colorsequenceTextAnswer.setText(getString(R.string.colorsequence_answer,
                 judge.getPosition() + 1, getString(answer.getNameRes()),
                 getString(tapped.getNameRes())));
-        if (best == null) {
-            binding.colorsequenceTextBest.setText(R.string.colorsequence_first_record);
-        } else if (score > best.getValue()) {
-            binding.colorsequenceTextBest.setText(R.string.colorsequence_new_best);
-        } else {
-            binding.colorsequenceTextBest.setText(
-                    getString(R.string.colorsequence_prev_best, best.getValue()));
-        }
         showLeaderboard();
         setPhase(Phase.RESULT);
     }
 
     private void showLeaderboard() {
-        List<ScoreRecord> board = rankingStore.getLeaderboard(rankingId(), ScoreOrder.HIGHER_IS_BETTER);
+        List<ScoreRecord> board = round.getLeaderboard(ScoreOrder.HIGHER_IS_BETTER);
         StringBuilder text = new StringBuilder();
         int count = Math.min(board.size(), ColorSequenceConfig.LEADERBOARD_SIZE);
         for (int i = 0; i < count; i++) {
             ScoreRecord record = board.get(i);
             text.append(getString(R.string.colorsequence_leaderboard_row,
-                    i + 1, record.getPlayerName(), record.getValue()));
+                    RoundRank.of(board, i), record.getPlayerName(), record.getValue()));
             text.append('\n');
         }
         binding.colorsequenceTextLeaderboard.setText(text.toString().trim());

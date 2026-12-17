@@ -79,4 +79,25 @@ public class ColorSequenceJudgeTest {
             assertNotEquals(sequence.get(i - 1), sequence.get(i));
         }
     }
+
+    @Test
+    public void 다시_찍기는_같은_순서를_처음부터_찍게_한다() {
+        clearRound();
+        List<ColorBlock> before = new ArrayList<>(judge.getSequence());
+        judge.onBlock(judge.getSequence().get(0));
+        judge.restartInput();
+        assertEquals(0, judge.getPosition());
+        assertEquals("순서는 그대로다", before, judge.getSequence());
+        assertEquals(1, judge.getScore());
+        assertEquals(TapResult.CORRECT, judge.onBlock(judge.getSequence().get(0)));
+        assertEquals(TapResult.ROUND_CLEARED, judge.onBlock(judge.getSequence().get(1)));
+    }
+
+    @Test
+    public void 끝난_판은_다시_찍기를_해도_끝난_채로다() {
+        judge.onBlock(otherThan(judge.getSequence().get(0)));
+        judge.restartInput();
+        assertTrue(judge.isFinished());
+        assertEquals(TapResult.ALREADY_FINISHED, judge.onBlock(judge.getSequence().get(0)));
+    }
 }
