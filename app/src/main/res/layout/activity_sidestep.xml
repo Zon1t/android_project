@@ -74,6 +74,14 @@
                 android:layout_marginTop="8dp"
                 android:columnCount="8" />
 
+            <!-- 출발 자리. 그림의 한가운데를 가리킨다. -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/sidestep_start_spot"
+                android:textAppearance="?attr/textAppearanceBodyMedium" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -174,14 +182,6 @@
                 android:layout_marginTop="8dp"
                 android:gravity="center"
                 android:textAppearance="?attr/textAppearanceDisplayMedium" />
-
-            <TextView
-                android:id="@+id/sidestep_text_best"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
 
             <TextView
                 android:id="@+id/sidestep_text_wrong_count"

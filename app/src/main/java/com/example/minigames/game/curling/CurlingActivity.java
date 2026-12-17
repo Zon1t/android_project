@@ -71,9 +71,8 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
 
     /** 등록된 플레이어 전체. 드롭다운의 순서와 같다. */
     private final List<Player> players = new ArrayList<>();
-    // 이번 라운드. 이 화면에 들어올 때 시작한다. 기록을 저장하고, "라운드 전체 취소"로 되돌린다.
+    // 이번 라운드. 이 화면에 들어올 때 시작한다. 기록을 저장하고, "라운드 전체 취소"로 지운다.
     private GameRound round;
-    private RankingStore rankingStore;
 
     private Phase phase = Phase.SETUP;
     private Player player;
@@ -94,8 +93,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
             return insets;
         });
 
-        rankingStore = new RankingStore(this);
-        round = new GameRound(rankingStore, CurlingConfig.GAME_ID);
+        round = new GameRound(new RankingStore(this), CurlingConfig.GAME_ID);
         scanner = new BeaconScanner(this, this);
         guide = new BeaconAccessGuide(this, scanner::start);
 
@@ -214,8 +212,8 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
             return;
         }
         Player selected = players.get(index);
-        if (rankingStore.load(CurlingConfig.GAME_ID).hasRecord(selected.getId())) {
-            // 이미 기록이 있는 사람이면 다시 할지 먼저 묻는다.
+        if (round.hasRecord(selected.getId())) {
+            // 이번 라운드에 이미 기록이 있는 사람이면 다시 할지 먼저 묻는다.
             ReplayConfirm.show(this, selected.getName(), () -> begin(selected));
         } else {
             begin(selected);
@@ -309,30 +307,18 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
     // ---------- 결과 ----------
 
     private void finishGame(long score) {
-        // 저장하면 이전 기록이 사라지므로 먼저 읽어 둔다.
-        ScoreRecord previous = rankingStore.load(CurlingConfig.GAME_ID)
-                .getPersonalBest(player.getId(), ScoreOrder.HIGHER_IS_BETTER);
         round.record(player, score);
 
         binding.curlingTextResultPlayer.setText(
                 getString(R.string.curling_result, player.getName()));
         binding.curlingTextResultPoints.setText(
                 getString(R.string.curling_points, CurlingJudge.toPoints(score)));
-        if (previous == null) {
-            binding.curlingTextBest.setText(R.string.curling_first_record);
-        } else if (score > previous.getValue()) {
-            binding.curlingTextBest.setText(R.string.curling_new_best);
-        } else {
-            binding.curlingTextBest.setText(getString(R.string.curling_prev_best,
-                    CurlingJudge.toPoints(previous.getValue())));
-        }
         showLeaderboard();
         setPhase(Phase.RESULT);
     }
 
     private void showLeaderboard() {
-        List<ScoreRecord> board = rankingStore.getLeaderboard(
-                CurlingConfig.GAME_ID, ScoreOrder.HIGHER_IS_BETTER);
+        List<ScoreRecord> board = round.getLeaderboard(ScoreOrder.HIGHER_IS_BETTER);
         StringBuilder text = new StringBuilder();
         int count = Math.min(board.size(), CurlingConfig.LEADERBOARD_SIZE);
         for (int i = 0; i < count; i++) {
@@ -353,7 +339,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
                 })
                 .setNeutralButton(R.string.curling_quit_round, (dialog, which) -> {
                     cancelThrow();
-                    // 이번 라운드의 기록을 이전 기록으로 되돌리고 처음 화면으로 돌아간다.
+                    // 이번 라운드의 기록을 모두 지우고 처음 화면으로 돌아간다.
                     round.cancel();
                     showSetup();
                 })

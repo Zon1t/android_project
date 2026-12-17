@@ -43,6 +43,7 @@ import com.example.minigames.databinding.ActivitySidestepBinding;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 /**
  * 카드 사이드 스텝 화면. 화면에 한꺼번에 나온 색을 순서대로 찍는 시간을 잰다.
@@ -66,15 +67,18 @@ public class SideStepActivity extends AppCompatActivity {
 
     private ActivitySidestepBinding binding;
     private NfcReader reader;
-    private RankingStore rankingStore;
-    // 이번 라운드. 이 화면에 들어올 때 시작한다. 기록을 저장하고, "라운드 전체 취소"로 되돌린다.
+    // 이번 라운드. 이 화면에 들어올 때 시작한다. 기록을 저장하고, "라운드 전체 취소"로 지운다.
     private GameRound round;
+    // 이번 라운드의 블록 배치와 경로.
+    private SideStepCourse course;
     private OnBackPressedCallback quitGuard;
     // 그만두기 창. 떠 있는 동안에는 태그를 받지 않아서, 그사이 게임이 끝나 기록되는 일이 없다.
     private AlertDialog quitDialog;
 
     private Phase phase = Phase.READY;
     private Player player;
+    /** 이번 판에 찍을 색. */
+    private List<ColorBlock> colors;
     private SideStepJudge judge;
     /** 화면을 벗어나 게임을 취소했는지. 돌아왔을 때 취소 안내가 지워지지 않게 한다. */
     private boolean interrupted;
@@ -92,11 +96,11 @@ public class SideStepActivity extends AppCompatActivity {
         });
 
         reader = new NfcReader(this, this::onTag);
-        rankingStore = new RankingStore(this);
-        round = new GameRound(rankingStore, rankingId());
+        round = new GameRound(new RankingStore(this), rankingId());
+        course = new SideStepCourse(new Random());
 
         binding.sidestepTextRule.setText(
-                getString(R.string.sidestep_rule, SideStepConfig.COURSE.size()));
+                getString(R.string.sidestep_rule, SideStepConfig.COURSE_SIZE));
         showBlockLayout();
         binding.sidestepBtnHelp.setOnClickListener(view -> showHelp());
         binding.sidestepBtnPlayers.setOnClickListener(
@@ -164,7 +168,7 @@ public class SideStepActivity extends AppCompatActivity {
 
     private void showHelp() {
         GameHelp.show(this, R.string.sidestep_title, getString(R.string.sidestep_help,
-                SideStepConfig.COUNTDOWN_SECONDS, SideStepConfig.COURSE.size()));
+                SideStepConfig.COUNTDOWN_SECONDS, SideStepConfig.COURSE_SIZE));
     }
 
     private void loadReady() {
@@ -213,8 +217,8 @@ public class SideStepActivity extends AppCompatActivity {
             return;
         }
         Player selected = players.get(index);
-        if (rankingStore.load(rankingId()).hasRecord(selected.getId())) {
-            // 이미 기록이 있는 사람이면 다시 할지 먼저 묻는다.
+        if (round.hasRecord(selected.getId())) {
+            // 이번 라운드에 이미 기록이 있는 사람이면 다시 할지 먼저 묻는다.
             ReplayConfirm.show(this, selected.getName(), () -> begin(selected));
         } else {
             begin(selected);
@@ -244,7 +248,8 @@ public class SideStepActivity extends AppCompatActivity {
     private void play() {
         setPhase(Phase.PLAYING);
         reader.resetDuplicateFilter();
-        judge = new SideStepJudge(SideStepConfig.COURSE, SystemClock.elapsedRealtime());
+        colors = course.next();
+        judge = new SideStepJudge(colors, SystemClock.elapsedRealtime());
         showCourse();
         updateTimer();
     }
@@ -294,8 +299,8 @@ public class SideStepActivity extends AppCompatActivity {
     /** 찍어야 할 색을 한꺼번에 보여준다. 이미 찍은 색은 흐리게 한다. */
     private void showCourse() {
         binding.sidestepGridCourse.removeAllViews();
-        for (int i = 0; i < SideStepConfig.COURSE.size(); i++) {
-            ColorBlock block = SideStepConfig.COURSE.get(i);
+        for (int i = 0; i < colors.size(); i++) {
+            ColorBlock block = colors.get(i);
             TextView cell = addCell(binding.sidestepGridCourse, block,
                     R.dimen.sidestep_course_cell_height);
             cell.setText(getString(R.string.sidestep_course_cell,
@@ -305,9 +310,9 @@ public class SideStepActivity extends AppCompatActivity {
         }
     }
 
-    /** 블록을 바닥에 놓는 자리를 그림으로 안내한다. */
+    /** 이번 라운드에 블록을 바닥에 놓는 자리를 그림으로 안내한다. */
     private void showBlockLayout() {
-        for (ColorBlock block : SideStepConfig.BLOCK_LAYOUT) {
+        for (ColorBlock block : course.getLayout()) {
             TextView cell = addCell(binding.sidestepGridLayout, block,
                     R.dimen.sidestep_layout_cell_height);
             cell.setText(block.getNameRes());
@@ -336,23 +341,12 @@ public class SideStepActivity extends AppCompatActivity {
         handler.removeCallbacksAndMessages(null);
         beep(ToneGenerator.TONE_PROP_BEEP2);
 
-        // 저장하면 이전 기록이 사라지므로 먼저 읽어 둔다.
-        ScoreRecord best = rankingStore.load(rankingId())
-                .getPersonalBest(player.getId(), ScoreOrder.LOWER_IS_BETTER);
         round.record(player, elapsedMs);
 
         binding.sidestepTextResultPlayer.setText(
                 getString(R.string.sidestep_result, player.getName()));
         binding.sidestepTextResultTime.setText(
                 getString(R.string.sidestep_time, toSeconds(elapsedMs)));
-        if (best == null) {
-            binding.sidestepTextBest.setText(R.string.sidestep_first_record);
-        } else if (elapsedMs < best.getValue()) {
-            binding.sidestepTextBest.setText(R.string.sidestep_new_best);
-        } else {
-            binding.sidestepTextBest.setText(
-                    getString(R.string.sidestep_prev_best, toSeconds(best.getValue())));
-        }
         binding.sidestepTextWrongCount.setText(
                 getString(R.string.sidestep_wrong_count, judge.getWrongCount()));
         showLeaderboard();
@@ -365,7 +359,7 @@ public class SideStepActivity extends AppCompatActivity {
     }
 
     private void showLeaderboard() {
-        List<ScoreRecord> board = rankingStore.getLeaderboard(rankingId(), ScoreOrder.LOWER_IS_BETTER);
+        List<ScoreRecord> board = round.getLeaderboard(ScoreOrder.LOWER_IS_BETTER);
         StringBuilder text = new StringBuilder();
         int count = Math.min(board.size(), SideStepConfig.LEADERBOARD_SIZE);
         for (int i = 0; i < count; i++) {
@@ -408,7 +402,7 @@ public class SideStepActivity extends AppCompatActivity {
                     }
                 })
                 .setNeutralButton(R.string.sidestep_quit_round, (dialog, which) -> {
-                    // 이번 라운드의 기록을 이전 기록으로 되돌리고 처음 화면으로 돌아간다.
+                    // 이번 라운드의 기록을 모두 지우고 처음 화면으로 돌아간다.
                     round.cancel();
                     cancelGame();
                 })
