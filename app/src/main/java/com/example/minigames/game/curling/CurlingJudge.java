@@ -11,10 +11,13 @@ final class CurlingJudge {
 
     /**
      * 랭킹에 저장할 값. 클수록 좋은 기록이다. 예: -52.3 → -523
-     * 0점보다 약한 신호는 모두 0점 기준값으로 저장해, 0점인 사람끼리는 같은 등수가 되게 한다.
+     * 0점보다 약한 신호는 0점 기준값으로, 100점보다 센 신호는 100점 기준값으로 저장해
+     * 화면에 같은 점수로 보이는 사람은 같은 등수가 되게 한다.
      */
     static long toScore(double averageRssi) {
-        return Math.round(Math.max(averageRssi, CurlingConfig.ZERO_POINT_RSSI) * SCORE_PER_DBM);
+        double rssi = Math.max(CurlingConfig.ZERO_POINT_RSSI,
+                Math.min(CurlingConfig.FULL_POINT_RSSI, averageRssi));
+        return Math.round(rssi * SCORE_PER_DBM);
     }
 
     /**

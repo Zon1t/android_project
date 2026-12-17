@@ -37,6 +37,14 @@ public class CurlingJudgeTest {
         assertTrue(CurlingJudge.toScore(CurlingConfig.ZERO_POINT_RSSI + 1) > zero);
     }
 
+    @Test
+    public void 백점인_기록은_신호가_달라도_같은_값으로_저장한다() {
+        long full = CurlingJudge.toScore(CurlingConfig.FULL_POINT_RSSI);
+        assertEquals(full, CurlingJudge.toScore(CurlingConfig.FULL_POINT_RSSI + 0.5));
+        assertEquals(full, CurlingJudge.toScore(CurlingConfig.FULL_POINT_RSSI + 20));
+        assertTrue(CurlingJudge.toScore(CurlingConfig.FULL_POINT_RSSI - 1) < full);
+    }
+
     private static double pointsOf(double rssi) {
         return CurlingJudge.toPoints(CurlingJudge.toScore(rssi));
     }
