@@ -5,8 +5,6 @@ import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 
 public class RankingTest {
@@ -109,30 +107,60 @@ public class RankingTest {
         assertEquals(30, board.get(1).getValue());
     }
 
-    @Test
-    public void 라운드를_취소하면_이번에_한_사람만_이전_기록으로_돌아간다() {
-        Ranking before = new Ranking();
-        before.add(rec(1, "종협", 50, 1));
-        before.add(rec(3, "승현", 20, 2));
-
-        Ranking now = new Ranking();
-        now.add(rec(3, "승현", 20, 2)); // 이번 라운드에 안 한 사람
-        now.add(rec(1, "종협", 30, 3)); // 다시 한 사람
-        now.add(rec(2, "예은", 40, 4)); // 처음 한 사람
-        now.restorePlayers(new HashSet<>(Arrays.asList(1, 2)), before);
-
-        assertEquals(50, now.getPersonalBest(1, ScoreOrder.HIGHER_IS_BETTER).getValue());
-        assertEquals(false, now.hasRecord(2));
-        assertEquals(true, now.hasRecord(3));
-        assertEquals(2, now.size());
+    private static ScoreRecord inRound(int playerId, String name, long value, long at, long round) {
+        return new ScoreRecord(playerId, name, value, at, round);
     }
 
     @Test
-    public void 그사이_기록을_모두_지웠으면_취소해도_되살아나지_않는다() {
-        Ranking before = new Ranking();
-        before.add(rec(1, "종협", 50, 1));
-        Ranking now = new Ranking();
-        now.restorePlayers(new HashSet<>(Arrays.asList(1)), before);
-        assertEquals(0, now.size());
+    public void 같은_라운드에서만_덮어쓰고_이전_라운드는_남는다() {
+        Ranking ranking = new Ranking();
+        ranking.replace(inRound(1, "종협", 50, 1, 100));
+        ranking.replace(inRound(1, "종협", 30, 2, 200)); // 새 라운드
+        ranking.replace(inRound(1, "종협", 40, 3, 200)); // 같은 라운드에서 다시
+
+        assertEquals(2, ranking.size());
+        assertEquals(50, ranking.getLeaderboard(ScoreOrder.HIGHER_IS_BETTER, 100).get(0).getValue());
+        assertEquals(40, ranking.getLeaderboard(ScoreOrder.HIGHER_IS_BETTER, 200).get(0).getValue());
+    }
+
+    @Test
+    public void 기본_순위표는_가장_최근_라운드() {
+        Ranking ranking = new Ranking();
+        ranking.add(inRound(1, "종협", 50, 1, 100));
+        ranking.add(inRound(2, "예은", 40, 2, 200));
+        List<ScoreRecord> board = ranking.getLeaderboard(ScoreOrder.HIGHER_IS_BETTER);
+        assertEquals(1, board.size());
+        assertEquals("예은", board.get(0).getPlayerName());
+    }
+
+    @Test
+    public void 라운드_목록은_기록이_있는_라운드만_오래된_순서() {
+        Ranking ranking = new Ranking();
+        ranking.add(inRound(1, "종협", 50, 1, 300));
+        ranking.add(inRound(2, "예은", 40, 2, 100));
+        ranking.add(inRound(1, "종협", 45, 3, 100));
+        assertEquals(java.util.Arrays.asList(100L, 300L), ranking.getRoundIds());
+    }
+
+    @Test
+    public void 라운드를_취소하면_그_라운드_기록만_사라진다() {
+        Ranking ranking = new Ranking();
+        ranking.add(inRound(1, "종협", 50, 1, 100));
+        ranking.add(inRound(1, "종협", 30, 2, 200));
+        ranking.add(inRound(2, "예은", 40, 3, 200));
+
+        assertEquals(true, ranking.removeRound(200));
+        assertEquals(1, ranking.size());
+        assertEquals(java.util.Collections.singletonList(100L), ranking.getRoundIds());
+        assertEquals(false, ranking.removeRound(200));
+    }
+
+    @Test
+    public void 이번_라운드에_기록이_있는지() {
+        Ranking ranking = new Ranking();
+        ranking.add(inRound(1, "종협", 50, 1, 100));
+        assertEquals(true, ranking.hasRecord(1, 100));
+        assertEquals(false, ranking.hasRecord(1, 200));
+        assertEquals(true, ranking.hasRecord(1));
     }
 }

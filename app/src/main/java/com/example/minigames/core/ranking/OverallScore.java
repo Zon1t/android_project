@@ -17,6 +17,7 @@ import java.util.Map;
  *   <li>그 게임 참가자가 N명이면 1등 N점, 2등 N-1점, ..., N등 1점. 참가자는 지금 명단에서 그 게임 기록이 있는 사람이다.
  *       사람을 새로 등록해도 아직 안 한 게임의 점수는 바뀌지 않는다</li>
  *   <li>아직 안 한 게임은 0점</li>
+ *   <li>라운드마다 위처럼 점수를 매겨 모두 더한다. 예: 컬링 1라운드 4점, 2라운드 2점이면 컬링은 6점</li>
  *   <li>게임마다 그 사람의 기록 하나만 쓴다. 다시 하면 새 기록으로 바뀐다</li>
  *   <li>기록이 같으면 같은 등수, 같은 점수. 그다음 등수는 건너뛴다. 예: 참가자 4명 중 공동 1등 2명이면 4, 4, 2, 1점</li>
  *   <li>지금 명단에 있는 플레이어만 센다. 지운 플레이어의 기록은 빠진다</li>
@@ -67,18 +68,27 @@ public final class OverallScore {
      * 종합 순위표를 만든다.
      *
      * @param players      지금 명단 (등록 순서)
-     * @param leaderboards 게임별 순위표. {@link Ranking#getLeaderboard}의 결과를 게임 순서대로 넣는다
+     * @param gameRounds   게임 순서대로, 그 게임의 라운드별 순위표 목록.
+     *                     {@link RankingStore#getRoundLeaderboards}의 결과를 넣는다
      * @return 합계가 높은 순서. 합계가 같으면 등록 순서
      */
-    public static List<Row> calculate(List<Player> players, List<List<ScoreRecord>> leaderboards) {
+    public static List<Row> calculate(List<Player> players, List<List<List<ScoreRecord>>> gameRounds) {
         List<Map<Integer, Integer>> pointsByGame = new ArrayList<>();
-        for (List<ScoreRecord> board : leaderboards) {
-            pointsByGame.add(gamePoints(players, board));
+        for (List<List<ScoreRecord>> rounds : gameRounds) {
+            // 라운드마다 순위 점수를 매겨 더한다.
+            Map<Integer, Integer> sum = new HashMap<>();
+            for (List<ScoreRecord> board : rounds) {
+                for (Map.Entry<Integer, Integer> e : gamePoints(players, board).entrySet()) {
+                    Integer before = sum.get(e.getKey());
+                    sum.put(e.getKey(), (before == null ? 0 : before) + e.getValue());
+                }
+            }
+            pointsByGame.add(sum);
         }
 
         List<Row> rows = new ArrayList<>();
         for (Player player : players) {
-            int[] points = new int[leaderboards.size()];
+            int[] points = new int[gameRounds.size()];
             for (int g = 0; g < points.length; g++) {
                 Integer p = pointsByGame.get(g).get(player.getId());
                 points[g] = p == null ? 0 : p;

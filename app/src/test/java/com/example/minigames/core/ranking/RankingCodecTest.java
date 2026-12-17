@@ -33,4 +33,20 @@ public class RankingCodecTest {
     public void encode_empty_isEmptyString() {
         assertEquals("", RankingCodec.encode(new Ranking()));
     }
+
+    @Test
+    public void roundId_isSavedAndRestored() {
+        Ranking ranking = new Ranking();
+        ranking.add(new ScoreRecord(1, "예은", 9_800, 1_000L, 1_765_000_000_000L));
+        Ranking restored = RankingCodec.decode(RankingCodec.encode(ranking));
+        assertEquals(1_765_000_000_000L, restored.getAll().get(0).getRoundId());
+    }
+
+    @Test
+    public void oldFormatWithoutRound_isReadAsLegacyRound() {
+        Ranking restored = RankingCodec.decode("1\t9800\t1000\t예은\n2\t10500\t2000\tAmy Lee");
+        assertEquals(2, restored.size());
+        assertEquals(ScoreRecord.LEGACY_ROUND, restored.getAll().get(0).getRoundId());
+        assertEquals("Amy Lee", restored.getAll().get(1).getPlayerName());
+    }
 }
