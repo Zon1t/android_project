@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 진행 버튼(시작, 다음 사람)의 바탕. 누를 수 없을 때는 연하게. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/app_line" android:state_enabled="false" />
+    <item android:color="@color/app_blue" />
+</selector>

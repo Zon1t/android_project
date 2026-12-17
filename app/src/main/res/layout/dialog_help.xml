@@ -1,31 +1,101 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+  게임 방법 창. 앱 화면과 같은 모양으로 맞춘다.
+  위: 게임 이름과 검은 밑줄, 닫기 / 가운데: 단계 번호(파랑)와 설명 / 아래: 쪽 표시 막대, 이전·다음 버튼
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="22dp"
+    android:paddingTop="20dp"
+    android:paddingBottom="20dp">
+
+    <LinearLayout style="@style/App.Header">
+
+        <TextView
+            android:id="@+id/help_text_title"
+            style="@style/App.HeaderText.Start"
+            android:textSize="22sp" />
+
+        <TextView
+            android:id="@+id/help_btn_close"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:minWidth="48dp"
+            android:minHeight="40dp"
+            android:gravity="center"
+            android:text="@string/help_close"
+            android:textColor="@color/app_hint"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:scrollbars="none">
+
+        <!-- 장마다 글 길이가 달라도 창 크기가 바뀌지 않게 높이를 넉넉히 잡는다. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="184dp"
+            android:orientation="vertical">
+
+            <!-- "1. "로 시작하는 장이면 번호를 크게 따로 보여준다. -->
+            <TextView
+                android:id="@+id/help_text_step"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:includeFontPadding="false"
+                android:textColor="@color/app_blue"
+                android:textSize="40sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/help_text_page"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:lineSpacingExtra="6dp"
+                android:textColor="@color/app_ink"
+                android:textSize="19sp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 몇 번째 장인지: 장마다 막대 하나, 지금 장은 파랑. 코드에서 채운다. -->
+    <LinearLayout
+        android:id="@+id/help_layout_dots"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_marginTop="16dp"
+        android:orientation="horizontal" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="16dp">
+        android:layout_marginTop="20dp"
+        android:orientation="horizontal">
 
-        <!-- 장마다 글 길이가 달라도 창 크기가 바뀌지 않게 높이를 넉넉히 잡는다. -->
-        <TextView
-            android:id="@+id/help_text_page"
-            android:layout_width="match_parent"
+        <Button
+            android:id="@+id/help_btn_prev"
+            style="@style/Widget.App.Button.Dialog"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:accessibilityLiveRegion="polite"
-            android:lineSpacingExtra="4dp"
-            android:minHeight="132sp"
-            android:textAppearance="?attr/textAppearanceTitleMedium" />
+            android:layout_marginEnd="12dp"
+            android:layout_weight="1"
+            android:text="@string/help_prev" />
 
-        <TextView
-            android:id="@+id/help_text_dots"
-            android:layout_width="match_parent"
+        <Button
+            android:id="@+id/help_btn_next"
+            style="@style/Widget.App.Button.Dialog.Primary"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
-            android:textAppearance="?attr/textAppearanceBodyMedium" />
+            android:layout_weight="1"
+            android:text="@string/help_next" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

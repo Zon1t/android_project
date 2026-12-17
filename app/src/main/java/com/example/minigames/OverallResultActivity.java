@@ -89,6 +89,12 @@ public class OverallResultActivity extends AppCompatActivity {
         }
         binding.overallBtnMain.setOnClickListener(v -> finish());
         binding.overallBtnClear.setOnClickListener(v -> confirmClear());
+
+        // 위 줄과 아래 점수는 가로로 함께 움직인다. 같은 위치로 옮기면 다시 불리지 않아 서로 계속 부르지 않는다.
+        binding.overallBodyScroll.setOnScrollChangeListener(
+                (v, x, y, oldX, oldY) -> binding.overallHeaderScroll.scrollTo(x, 0));
+        binding.overallHeaderScroll.setOnScrollChangeListener(
+                (v, x, y, oldX, oldY) -> binding.overallBodyScroll.scrollTo(x, 0));
     }
 
     @Override
@@ -100,7 +106,11 @@ public class OverallResultActivity extends AppCompatActivity {
     private void refresh() {
         List<Player> players = new PlayerStore(this).load().getPlayers();
         binding.overallTextEmpty.setVisibility(players.isEmpty() ? View.VISIBLE : View.GONE);
+        binding.overallCorner.removeAllViews();
+        binding.overallHeaderRow.removeAllViews();
+        binding.overallRoundColumn.removeAllViews();
         binding.overallTable.removeAllViews();
+        binding.overallTableArea.setVisibility(players.isEmpty() ? View.GONE : View.VISIBLE);
         if (players.isEmpty()) {
             return;
         }
@@ -146,41 +156,48 @@ public class OverallResultActivity extends AppCompatActivity {
     }
 
     /**
-     * 표를 그린다.
+     * 표를 그린다. 위 줄과 왼쪽 칸은 스크롤해도 고정되도록 따로 그린다.
      * <pre>
-     *              1등   2등   3등
-     *              예은  지훈  민수
-     * 1. 왕복 달리기  3     2     1
-     * 2. 컬링       2     3     1
-     * 3. 컬링       2     0     1
-     * 합계          7     5     3
+     *  [왼쪽 위]       [위 줄: 가로로만 움직인다]
+     *  라운드         1등   2등   3등
+     *                예은  지훈  민수
+     *  [왼쪽 칸]       [점수: 가로, 세로로 움직인다]
+     *  1. 왕복 달리기  3     2     1
+     *  2. 컬링        2     3     1
+     *  합계           5     5     2
      * </pre>
+     * 칸의 높이는 모두 같게 정해 두어 왼쪽 칸과 점수 줄이 어긋나지 않는다.
      */
     private void showTable(List<Round> rounds, List<OverallScore.Row> rows) {
         int tableWidth = getResources().getDisplayMetrics().widthPixels - dp(TABLE_MARGIN_DP) * 2;
         int playerWidth = Math.max(dp(PLAYER_MIN_WIDTH_DP),
                 (tableWidth - dp(ROUND_WIDTH_DP)) / rows.size());
 
-        TableRow header = addRow(R.drawable.bg_row_line);
-        header.addView(roundCell(getString(R.string.overall_header_round), R.color.app_ink));
+        // 위 줄
+        TextView corner = roundCell(getString(R.string.overall_header_round), R.color.app_ink);
+        corner.setBackgroundResource(R.drawable.bg_row_line);
+        binding.overallCorner.addView(corner);
+        binding.overallHeaderRow.setBackgroundResource(R.drawable.bg_row_line);
         for (OverallScore.Row row : rows) {
-            header.addView(playerCell(getString(R.string.overall_header_player,
+            binding.overallHeaderRow.addView(playerCell(getString(R.string.overall_header_player,
                             row.getRank(), row.getPlayer().getName()),
                     HEADER_SP, playerWidth, colorFor(row)));
         }
 
+        // 라운드마다 한 줄
         for (int r = 0; r < rounds.size(); r++) {
+            addRoundName(getString(R.string.overall_round, r + 1,
+                    getString(rounds.get(r).game.getTitleRes())), R.color.app_ink, R.drawable.bg_row_line);
             TableRow line = addRow(R.drawable.bg_row_line);
-            line.addView(roundCell(getString(R.string.overall_round, r + 1,
-                    getString(rounds.get(r).game.getTitleRes())), R.color.app_ink));
             for (OverallScore.Row row : rows) {
                 line.addView(playerCell(String.valueOf(row.getRoundPoints(r)),
                         POINTS_SP, playerWidth, colorFor(row)));
             }
         }
 
+        // 합계
+        addRoundName(getString(R.string.overall_total), R.color.app_blue, R.color.app_blue_soft);
         TableRow total = addRow(R.color.app_blue_soft);
-        total.addView(roundCell(getString(R.string.overall_total), R.color.app_blue));
         for (OverallScore.Row row : rows) {
             total.addView(playerCell(String.valueOf(row.getTotal()),
                     TOTAL_SP, playerWidth, R.color.app_blue));
@@ -191,6 +208,13 @@ public class OverallResultActivity extends AppCompatActivity {
     @ColorRes
     private int colorFor(OverallScore.Row row) {
         return row.getPlayer().getId() == highlightId ? R.color.app_blue : R.color.app_ink;
+    }
+
+    /** 왼쪽 칸에 라운드 이름(또는 "합계")을 하나 더한다. */
+    private void addRoundName(String text, @ColorRes int color, int background) {
+        TextView view = roundCell(text, color);
+        view.setBackgroundResource(background);
+        binding.overallRoundColumn.addView(view);
     }
 
     private TableRow addRow(int background) {
@@ -213,14 +237,14 @@ public class OverallResultActivity extends AppCompatActivity {
         return view;
     }
 
+    // 위 줄, 왼쪽 칸, 표 어디에 넣어도 크기가 같다. 높이를 정해 두어 왼쪽 칸과 점수 줄이 맞는다.
     private TextView cell(String text, int sp, int width, @ColorRes int color) {
         TextView view = new TextView(this);
         view.setText(text);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         view.setTypeface(null, Typeface.BOLD);
         view.setTextColor(getColor(color));
-        view.setMinHeight(dp(ROW_HEIGHT_DP));
-        view.setLayoutParams(new TableRow.LayoutParams(width, TableRow.LayoutParams.MATCH_PARENT));
+        view.setLayoutParams(new TableRow.LayoutParams(width, dp(ROW_HEIGHT_DP)));
         return view;
     }
 

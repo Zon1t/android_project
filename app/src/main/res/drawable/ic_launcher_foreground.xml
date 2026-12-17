@@ -1,9 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  앱 아이콘 그림. 흰 바탕 위에 파란 오각형 능력표를 그린다.
+  꼭짓점은 다섯 게임의 능력이고, 안쪽 연한 파랑은 능력 점수 모양이다.
+  어떤 모양의 아이콘 틀에서도 잘리지 않고 둘레에 여백이 남도록 가운데에 작게 그린다.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- 안쪽 능력 모양: 연하게 채운다 -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M46,38h16v8h8v16h-8v8h-16v-8h-8v-16h8z" />
+        android:fillAlpha="0.55"
+        android:fillColor="@color/app_blue"
+        android:pathData="M54.00,36.94L69.18,50.07L65.11,70.29L45.85,66.21L43.61,51.63z" />
+    <!-- 바깥 오각형 -->
+    <path
+        android:pathData="M54.00,34.00L73.97,48.51L66.34,71.99L41.66,71.99L34.03,48.51z"
+        android:strokeWidth="2.6"
+        android:strokeColor="@color/app_blue"
+        android:strokeLineJoin="round" />
+    <!-- 꼭짓점 다섯 개 -->
+    <path
+        android:fillColor="@color/app_blue"
+        android:pathData="M50.10,34.00a3.9,3.9 0,1 0,7.80,0a3.9,3.9 0,1 0,-7.80,0zM70.07,48.51a3.9,3.9 0,1 0,7.80,0a3.9,3.9 0,1 0,-7.80,0zM62.44,71.99a3.9,3.9 0,1 0,7.80,0a3.9,3.9 0,1 0,-7.80,0zM37.76,71.99a3.9,3.9 0,1 0,7.80,0a3.9,3.9 0,1 0,-7.80,0zM30.13,48.51a3.9,3.9 0,1 0,7.80,0a3.9,3.9 0,1 0,-7.80,0z" />
 </vector>
