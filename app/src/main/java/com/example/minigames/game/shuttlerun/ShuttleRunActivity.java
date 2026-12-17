@@ -28,6 +28,7 @@ import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.core.ranking.ReplayConfirm;
 import com.example.minigames.core.ranking.RoundExit;
+import com.example.minigames.core.ranking.RoundRank;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
 import com.example.minigames.databinding.ActivityShuttlerunBinding;
@@ -303,7 +304,7 @@ public class ShuttleRunActivity extends AppCompatActivity {
                 text.append('\n');
             }
             text.append(getString(R.string.shuttlerun_leaderboard_row,
-                    i + 1, r.getPlayerName(), TimeFormat.seconds(r.getValue())));
+                    RoundRank.of(board, i), r.getPlayerName(), TimeFormat.seconds(r.getValue())));
         }
         binding.shuttlerunTextLeaderboard.setText(text.toString());
     }

@@ -99,6 +99,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:text="@string/colormatch_btn_start" />
+
+            <!-- 라운드를 끝내고 메인으로 간다. -->
+            <Button
+                android:id="@+id/colormatch_btn_exit"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/colormatch_btn_main" />
         </LinearLayout>
 
         <!-- 카운트다운과 게임 -->
