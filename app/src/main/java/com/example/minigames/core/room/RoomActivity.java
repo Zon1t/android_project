@@ -3,7 +3,9 @@ package com.example.minigames.core.room;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -28,6 +30,7 @@ public class RoomActivity extends AppCompatActivity {
     private ActivityRoomBinding binding;
     private final RoomRepository repository = new RoomRepository();
     private ArrayAdapter<String> adapter;
+    private List<RoomMember> shownMembers = new ArrayList<>();
     // 참가자 목록 실시간 연결. 화면이 보일 때만 연결해 둔다.
     private ListenerRegistration membersListener;
     private String code;
@@ -57,11 +60,14 @@ public class RoomActivity extends AppCompatActivity {
         binding.roomTextRole.setText(RoomSession.isHost(this)
                 ? R.string.room_role_host : R.string.room_role_member);
         binding.roomTextCode.setText(getString(R.string.room_title, code));
+        binding.roomTextHint.setVisibility(RoomSession.isHost(this) ? View.VISIBLE : View.GONE);
         binding.roomImageQr.setImageBitmap(
                 QrImage.create(RoomCode.toQrText(code), RoomConfig.QR_SIZE_PX));
 
         adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, new ArrayList<>());
         binding.roomListMembers.setAdapter(adapter);
+        binding.roomListMembers.setOnItemClickListener(
+                (parent, view, position, id) -> onMemberClick(position));
         showMembers(new ArrayList<>());
 
         binding.roomBtnMain.setOnClickListener(v -> finish());
@@ -85,7 +91,29 @@ public class RoomActivity extends AppCompatActivity {
         super.onStop();
     }
 
+    // 진행자가 참가자를 누르면, 지금 열린 라운드의 그 사람 기록을 지울지 묻는다. 지우면 그 사람이 다시 할 수 있다.
+    private void onMemberClick(int position) {
+        if (!RoomSession.isHost(this) || position >= shownMembers.size()) {
+            return;
+        }
+        RoomMember member = shownMembers.get(position);
+        String openGame = RoomSession.getOpenGame(this);
+        long round = RoomSession.getOpenRound(this);
+        if (openGame == null || !RoomSync.hasRecord(round, member.getUid())) {
+            Toast.makeText(this, getString(R.string.room_record_none, member.getName()),
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setMessage(getString(R.string.room_record_delete_message, member.getName()))
+                .setPositiveButton(R.string.room_record_delete_ok,
+                        (dialog, which) -> RoomSync.deleteRecord(this, round, member.getUid()))
+                .setNegativeButton(R.string.room_cancel, null)
+                .show();
+    }
+
     private void showMembers(List<RoomMember> members) {
+        shownMembers = members;
         String me = repository.getUid();
         List<String> names = new ArrayList<>();
         for (RoomMember member : members) {

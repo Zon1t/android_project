@@ -1,6 +1,10 @@
 <resources>
     <string name="room_btn_offline">여러 폰으로 하기</string>
     <string name="room_btn_in_room">방 %1$s · 참가 중</string>
+    <string name="room_btn_host">방 %1$s · 진행자</string>
+    <string name="room_btn_open_game">방 %1$s · 지금 %2$s</string>
+    <string name="room_gate_not_open">진행자가 연 게임만 할 수 있습니다. 진행자가 게임 화면에 들어가면 그 게임이 진하게 표시됩니다.</string>
+    <string name="room_gate_host_only">컬링은 진행자 폰 하나를 스톤으로 씁니다. 진행자 폰으로 해 주세요. 기록은 이 폰에도 보입니다.</string>
     <string name="room_menu_title">여러 폰으로 하기</string>
     <string name="room_menu_create">방 만들기 (진행자)</string>
     <string name="room_menu_scan">QR 찍어서 참가</string>
@@ -19,14 +23,24 @@
     <string name="room_error_network">연결하지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.</string>
     <string name="room_error_scan">QR을 읽지 못했습니다. 방 번호로 참가해 주세요.</string>
     <string name="room_error_wrong_qr">이 앱의 방 QR이 아닙니다</string>
+    <string name="room_error_name_taken">방에 같은 이름이 이미 있습니다. 다른 이름을 입력해 주세요.</string>
+    <string name="room_exit_member_message">메인으로 나갈까요? 라운드는 진행자가 끝냅니다.</string>
+    <string name="room_exit_member_ok">나가기</string>
+    <string name="room_exit_remaining">아직 안 한 사람: %1$s</string>
+    <string name="room_round_ended">진행자가 라운드를 끝냈습니다. 메인으로 돌아갑니다.</string>
+    <string name="room_replay_blocked">이번 라운드는 이미 했습니다. 방에서는 라운드마다 한 사람이 한 번씩만 합니다. 잘못 기록됐으면 진행자가 방 화면에서 그 기록을 지운 뒤 다시 하세요.</string>
+    <string name="room_record_none">%1$s의 이번 라운드 기록이 없습니다</string>
+    <string name="room_record_delete_message">%1$s의 이번 라운드 기록을 지울까요? 지우면 다시 할 수 있습니다.</string>
+    <string name="room_record_delete_ok">지우기</string>
 
     <string name="room_title">방 %1$s</string>
     <string name="room_role_host">진행자</string>
     <string name="room_role_member">참가자</string>
     <string name="room_invite">QR을 찍거나 방 번호를 입력하면 참가합니다</string>
+    <string name="room_member_hint">진행자: 참가자를 누르면 이번 라운드 기록을 지워 다시 하게 할 수 있습니다</string>
     <string name="room_members">참가자 %1$d명</string>
     <string name="room_member_me">%1$s (나)</string>
-    <string name="room_btn_main">메인으로</string>
+    <string name="room_btn_main">닫기</string>
     <string name="room_btn_leave">방 나가기</string>
     <string name="room_leave_title">방에서 나갈까요?</string>
     <string name="room_leave_message">이 폰은 폰 한 대로 하기로 돌아갑니다. 방과 기록은 남아 있어서 같은 번호로 다시 들어올 수 있습니다.</string>

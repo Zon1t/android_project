@@ -108,7 +108,9 @@ public final class RoomEntry {
     }
 
     private void join(String code, String name) {
-        run(callback -> repository.joinRoom(activity, code, name, callback));
+        // 같은 이름이 있으면 이름을 다시 묻고 같은 방으로 다시 해 본다.
+        run(callback -> repository.joinRoom(activity, code, name, callback),
+                () -> askName(other -> join(code, other)));
     }
 
     // ---------- 이름 ----------
@@ -166,8 +168,16 @@ public final class RoomEntry {
         void start(RoomRepository.Callback<String> callback);
     }
 
-    /** 연결하는 동안 창을 띄워 두고, 끝나면 방 화면을 열거나 오류를 알린다. */
     private void run(Task task) {
+        run(task, null);
+    }
+
+    /**
+     * 연결하는 동안 창을 띄워 두고, 끝나면 방 화면을 열거나 오류를 알린다.
+     *
+     * @param onNameTaken 같은 이름이 있을 때, 오류 창의 확인을 누른 뒤 할 일
+     */
+    private void run(Task task, Runnable onNameTaken) {
         progress = new AlertDialog.Builder(activity)
                 .setMessage(R.string.room_working)
                 .setCancelable(false)
@@ -176,6 +186,7 @@ public final class RoomEntry {
             @Override
             public void onSuccess(String code) {
                 progress.dismiss();
+                RoomSync.start(activity); // 참가자 목록, 라운드, 기록을 받기 시작한다.
                 RoomActivity.open(activity);
             }
 
@@ -183,14 +194,24 @@ public final class RoomEntry {
             public void onFailure(@NonNull Exception error) {
                 progress.dismiss();
                 Log.w(TAG, "방 연결 실패", error); // 원인은 Logcat에서 확인한다.
-                String message = error instanceof RoomRepository.RoomNotFoundException
-                        ? activity.getString(R.string.room_error_not_found,
-                        ((RoomRepository.RoomNotFoundException) error).getCode())
-                        : activity.getString(R.string.room_error_network);
+                boolean nameTaken = error instanceof RoomRepository.NameTakenException;
+                String message;
+                if (error instanceof RoomRepository.RoomNotFoundException) {
+                    message = activity.getString(R.string.room_error_not_found,
+                            ((RoomRepository.RoomNotFoundException) error).getCode());
+                } else if (nameTaken) {
+                    message = activity.getString(R.string.room_error_name_taken);
+                } else {
+                    message = activity.getString(R.string.room_error_network);
+                }
                 new AlertDialog.Builder(activity)
                         .setTitle(R.string.room_menu_title)
                         .setMessage(message)
-                        .setPositiveButton(R.string.room_ok, null)
+                        .setPositiveButton(R.string.room_ok, (dialog, which) -> {
+                            if (nameTaken && onNameTaken != null) {
+                                onNameTaken.run();
+                            }
+                        })
                         .show();
             }
         });

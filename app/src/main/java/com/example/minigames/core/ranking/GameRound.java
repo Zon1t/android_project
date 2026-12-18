@@ -33,7 +33,7 @@ public final class GameRound {
     public GameRound(RankingStore store, String gameId) {
         this.store = store;
         this.gameId = gameId;
-        this.roundId = store.newRoundId();
+        this.roundId = store.newRoundId(gameId);
     }
 
     /** 이 사람의 기록을 이번 라운드에 저장한다. 이번 라운드에 이미 기록이 있으면 새 기록으로 바꾼다. */

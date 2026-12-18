@@ -21,16 +21,14 @@ service cloud.firestore {
         allow write: if signedIn() && (request.auth.uid == uid || isHost(code));
       }
 
-      // 라운드: 진행자만 열고 닫는다.
-      match /rounds/{roundId} {
+      // 기록: 문서 이름은 "라운드번호_uid". 자기 기록만 쓰고 지운다. 진행자는 대신 기록하고 지울 수 있다.
+      // 지금 열린 게임과 라운드(openGame, openRound)는 방 문서에 있어 진행자만 바꾼다.
+      match /records/{recordId} {
         allow read: if signedIn();
-        allow write: if isHost(code);
-
-        // 기록: 자기 기록만 쓴다. 진행자는 대신 기록할 수 있다.
-        match /records/{playerUid} {
-          allow read: if signedIn();
-          allow write: if signedIn() && (request.auth.uid == playerUid || isHost(code));
-        }
+        allow create, update: if signedIn()
+          && (request.resource.data.uid == request.auth.uid || isHost(code));
+        allow delete: if signedIn()
+          && (resource.data.uid == request.auth.uid || isHost(code));
       }
     }
   }

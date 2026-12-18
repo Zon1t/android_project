@@ -15,6 +15,8 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.minigames.R;
 import com.example.minigames.core.ranking.RankingStore;
+import com.example.minigames.core.room.RoomActivity;
+import com.example.minigames.core.room.RoomSession;
 import com.example.minigames.core.ui.ScreenBars;
 import com.example.minigames.databinding.ActivityPlayerSetupBinding;
 import com.example.minigames.databinding.DialogPlayerEditBinding;
@@ -38,6 +40,12 @@ public class PlayerSetupActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (RoomSession.isInRoom(this)) {
+            // 방에서는 명단이 방 참가자라 여기서 고치지 않는다. 대신 방 화면(참가자 목록, QR)을 보여준다.
+            RoomActivity.open(this);
+            finish();
+            return;
+        }
         ScreenBars.onWhite(this);
 
         binding = ActivityPlayerSetupBinding.inflate(getLayoutInflater());

@@ -38,6 +38,7 @@ import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.core.ranking.ReplayConfirm;
 import com.example.minigames.core.ranking.RoundExit;
+import com.example.minigames.core.room.RoomDialogs;
 import com.example.minigames.core.ranking.RoundRank;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
@@ -185,7 +186,7 @@ public class SideStepActivity extends AppCompatActivity {
     private void loadReady() {
         int keep = binding.sidestepSpinnerPlayer.getSelectedItemPosition();
         players.clear();
-        players.addAll(new PlayerStore(this).load().getPlayers());
+        players.addAll(new PlayerStore(this).playablePlayers()); // 방에서는 각자 자기 폰으로 하므로 자기만 보인다.
         List<String> names = new ArrayList<>();
         for (Player p : players) {
             names.add(p.getName());
@@ -441,6 +442,7 @@ public class SideStepActivity extends AppCompatActivity {
                 })
                 .setNegativeButton(R.string.sidestep_quit_cancel, null)
                 .show();
+        RoomDialogs.hideRoundCancel(this, quitDialog); // 방의 참가자는 라운드를 취소하지 않는다.
     }
 
     private boolean isQuitDialogShowing() {

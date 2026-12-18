@@ -15,6 +15,9 @@ public final class RoomConfig {
     /** QR 그림의 한 변 픽셀 수. */
     public static final int QR_SIZE_PX = 640;
 
+    /** Firebase와의 연결이 끊겼을 때(권한 거부, 네트워크) 다시 잇기까지 기다리는 시간(ms) */
+    public static final long SYNC_RETRY_MS = 5_000L;
+
     private RoomConfig() {
     }
 }
