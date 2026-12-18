@@ -3,7 +3,6 @@ package com.example.minigames.core.room;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
@@ -29,6 +28,8 @@ public class RoomActivity extends AppCompatActivity {
 
     private ActivityRoomBinding binding;
     private final RoomRepository repository = new RoomRepository();
+    // 다른 폰의 기록이나 열린 라운드가 바뀌면 라운드 버튼을 다시 그린다.
+    private final Runnable roomChanged = this::showRound;
     private ArrayAdapter<String> adapter;
     private List<RoomMember> shownMembers = new ArrayList<>();
     // 참가자 목록 실시간 연결. 화면이 보일 때만 연결해 둔다.
@@ -60,14 +61,12 @@ public class RoomActivity extends AppCompatActivity {
         binding.roomTextRole.setText(RoomSession.isHost(this)
                 ? R.string.room_role_host : R.string.room_role_member);
         binding.roomTextCode.setText(getString(R.string.room_title, code));
-        binding.roomTextHint.setVisibility(RoomSession.isHost(this) ? View.VISIBLE : View.GONE);
         binding.roomImageQr.setImageBitmap(
                 QrImage.create(RoomCode.toQrText(code), RoomConfig.QR_SIZE_PX));
 
         adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, new ArrayList<>());
         binding.roomListMembers.setAdapter(adapter);
-        binding.roomListMembers.setOnItemClickListener(
-                (parent, view, position, id) -> onMemberClick(position));
+        binding.roomBtnRound.setOnClickListener(v -> showRoundManager());
         showMembers(new ArrayList<>());
 
         binding.roomBtnMain.setOnClickListener(v -> finish());
@@ -79,6 +78,8 @@ public class RoomActivity extends AppCompatActivity {
         super.onStart();
         if (code != null) {
             membersListener = repository.listenMembers(code, this::showMembers);
+            RoomSync.addListener(roomChanged);
+            showRound();
         }
     }
 
@@ -88,26 +89,91 @@ public class RoomActivity extends AppCompatActivity {
             membersListener.remove();
             membersListener = null;
         }
+        RoomSync.removeListener(roomChanged);
         super.onStop();
     }
 
-    // 진행자가 참가자를 누르면, 지금 열린 라운드의 그 사람 기록을 지울지 묻는다. 지우면 그 사람이 다시 할 수 있다.
-    private void onMemberClick(int position) {
-        if (!RoomSession.isHost(this) || position >= shownMembers.size()) {
+    // 지금 라운드 버튼. "색깔 맞추기 라운드 · 2/5명 완료". 참가자 폰에서는 보기만 한다.
+    private void showRound() {
+        String title = RoomSession.getOpenTitle(this);
+        if (title == null) {
+            binding.roomBtnRound.setText(R.string.room_round_none);
+        } else {
+            binding.roomBtnRound.setText(getString(R.string.room_round_now,
+                    title, countDone(), shownMembers.size()));
+        }
+        binding.roomBtnRound.setEnabled(RoomSession.isHost(this) && title != null);
+    }
+
+    private int countDone() {
+        long round = RoomSession.getOpenRound(this);
+        int done = 0;
+        for (RoomMember m : shownMembers) {
+            if (RoomSync.hasRecord(round, m.getUid())) {
+                done++;
+            }
+        }
+        return done;
+    }
+
+    /**
+     * 라운드 관리 창(진행자). 참가자마다 했는지 보여주고, 누르면 그 사람의 이번 라운드 기록을 지운다.
+     * 지우면 그 사람이 다시 할 수 있다. 아래 버튼으로 라운드를 끝낸다.
+     */
+    private void showRoundManager() {
+        String title = RoomSession.getOpenTitle(this);
+        if (!RoomSession.isHost(this) || title == null) {
             return;
         }
-        RoomMember member = shownMembers.get(position);
-        String openGame = RoomSession.getOpenGame(this);
         long round = RoomSession.getOpenRound(this);
-        if (openGame == null || !RoomSync.hasRecord(round, member.getUid())) {
+        List<RoomMember> members = new ArrayList<>(shownMembers);
+        String[] rows = new String[members.size()];
+        for (int i = 0; i < rows.length; i++) {
+            RoomMember m = members.get(i);
+            rows[i] = getString(RoomSync.hasRecord(round, m.getUid())
+                    ? R.string.room_manage_done : R.string.room_manage_waiting, m.getName());
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.room_manage_title, title))
+                .setItems(rows, (dialog, which) -> confirmDelete(round, members.get(which)))
+                .setPositiveButton(R.string.room_manage_end, (dialog, which) -> confirmEnd(members))
+                .setNegativeButton(R.string.room_btn_main, null)
+                .show();
+    }
+
+    private void confirmDelete(long round, RoomMember member) {
+        if (!RoomSync.hasRecord(round, member.getUid())) {
             Toast.makeText(this, getString(R.string.room_record_none, member.getName()),
                     Toast.LENGTH_SHORT).show();
+            showRoundManager();
             return;
         }
         new AlertDialog.Builder(this)
                 .setMessage(getString(R.string.room_record_delete_message, member.getName()))
-                .setPositiveButton(R.string.room_record_delete_ok,
-                        (dialog, which) -> RoomSync.deleteRecord(this, round, member.getUid()))
+                .setPositiveButton(R.string.room_record_delete_ok, (dialog, which) -> {
+                    RoomSync.deleteRecord(this, round, member.getUid());
+                    showRoundManager();
+                })
+                .setNegativeButton(R.string.room_cancel, (dialog, which) -> showRoundManager())
+                .show();
+    }
+
+    // 아직 안 한 사람이 있으면 이름을 보여주고 한 번 더 묻는다.
+    private void confirmEnd(List<RoomMember> members) {
+        long round = RoomSession.getOpenRound(this);
+        List<String> waiting = new ArrayList<>();
+        for (RoomMember m : members) {
+            if (!RoomSync.hasRecord(round, m.getUid())) {
+                waiting.add(m.getName());
+            }
+        }
+        String message = getString(R.string.room_end_message);
+        if (!waiting.isEmpty()) {
+            message += "\n\n" + getString(R.string.room_exit_remaining, String.join(", ", waiting));
+        }
+        new AlertDialog.Builder(this)
+                .setMessage(message)
+                .setPositiveButton(R.string.room_manage_end, (dialog, which) -> RoomSync.closeRound(this))
                 .setNegativeButton(R.string.room_cancel, null)
                 .show();
     }
@@ -123,6 +189,7 @@ public class RoomActivity extends AppCompatActivity {
         adapter.clear();
         adapter.addAll(names);
         binding.roomTextCount.setText(getString(R.string.room_members, members.size()));
+        showRound();
     }
 
     private void confirmLeave() {

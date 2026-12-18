@@ -18,6 +18,12 @@ public final class RoomConfig {
     /** Firebase와의 연결이 끊겼을 때(권한 거부, 네트워크) 다시 잇기까지 기다리는 시간(ms) */
     public static final long SYNC_RETRY_MS = 5_000L;
 
+    /**
+     * 진행자 폰 하나로 하는 게임. 방 알림에서 "했는지와 상관없이 진행 중"으로 보여준다.
+     * core는 game을 참조하지 않으므로 CurlingConfig.GAME_ID와 같은 값을 여기에 적어 둔다.
+     */
+    public static final String HOST_ONLY_GAME_ID = "curling";
+
     private RoomConfig() {
     }
 }

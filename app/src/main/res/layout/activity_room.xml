@@ -59,21 +59,21 @@
         </LinearLayout>
     </com.example.minigames.core.ui.GridPanel>
 
+    <!-- 지금 라운드. 진행자 폰에서 누르면 라운드 관리 창이 열린다. -->
+    <Button
+        android:id="@+id/room_btn_round"
+        style="?attr/materialButtonOutlinedStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="16dp" />
+
     <TextView
         android:id="@+id/room_text_count"
         style="@style/App.Text"
         android:layout_marginHorizontal="22dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="12dp"
         android:textStyle="bold" />
-
-    <!-- 진행자 폰에만 보인다 -->
-    <TextView
-        android:id="@+id/room_text_hint"
-        style="@style/App.Text.Hint"
-        android:layout_marginHorizontal="22dp"
-        android:layout_marginTop="4dp"
-        android:text="@string/room_member_hint"
-        android:visibility="gone" />
 
     <ListView
         android:id="@+id/room_list_members"

@@ -32,11 +32,11 @@ import java.util.Random;
  *
  * <p>저장 구조 (Firestore):
  * <pre>
- * rooms/{방 번호}                    hostUid, createdAt, openGame, openRound
+ * rooms/{방 번호}                    hostUid, createdAt, openGame, openRound, openTitle
  * rooms/{방 번호}/players/{uid}      name, joinedAt
  * rooms/{방 번호}/records/{라운드_uid} uid, name, gameId, roundId, value, recordedAt
  * </pre>
- * openGame과 openRound는 진행자가 지금 연 게임과 라운드다. 열린 게임이 없으면 비어 있다.
+ * openGame, openRound, openTitle은 진행자가 지금 연 게임, 라운드, 게임 이름이다. 열린 게임이 없으면 비어 있다.
  *
  * <p>로그인 화면은 없다. 처음 쓸 때 Firebase 익명 로그인으로 폰마다 고유 ID(uid)를 받는다.
  * 누가 무엇을 쓸 수 있는지는 레포의 firestore.rules가 정한다.
@@ -59,7 +59,7 @@ public final class RoomRepository {
 
     /** 방 문서(지금 열린 게임과 라운드)가 바뀔 때마다 받는다. */
     public interface RoomListener {
-        void onRoom(@Nullable String openGame, long openRound);
+        void onRoom(@Nullable String openGame, long openRound, @Nullable String openTitle);
     }
 
     /** 방의 기록이 바뀔 때마다 모든 기록을 받는다. */
@@ -97,6 +97,7 @@ public final class RoomRepository {
     private static final String RECORDS = "records";
     private static final String FIELD_OPEN_GAME = "openGame";
     private static final String FIELD_OPEN_ROUND = "openRound";
+    private static final String FIELD_OPEN_TITLE = "openTitle";
     private static final String FIELD_UID = "uid";
     private static final String FIELD_GAME = "gameId";
     private static final String FIELD_ROUND = "roundId";
@@ -256,7 +257,8 @@ public final class RoomRepository {
                 return;
             }
             Long round = snapshot.getLong(FIELD_OPEN_ROUND);
-            listener.onRoom(snapshot.getString(FIELD_OPEN_GAME), round == null ? 0L : round);
+            listener.onRoom(snapshot.getString(FIELD_OPEN_GAME), round == null ? 0L : round,
+                    snapshot.getString(FIELD_OPEN_TITLE));
         });
     }
 
@@ -286,15 +288,15 @@ public final class RoomRepository {
         });
     }
 
-    /** 진행자가 게임 화면에 들어갔다. 참가자 폰은 이 게임에만 들어갈 수 있다. */
-    public void openRound(String code, String gameId, long roundId) {
-        room(code).update(FIELD_OPEN_GAME, gameId, FIELD_OPEN_ROUND, roundId)
+    /** 진행자가 라운드를 시작했다. 참가자 폰은 이 게임에만 들어갈 수 있다. */
+    public void openRound(String code, String gameId, long roundId, String title) {
+        room(code).update(FIELD_OPEN_GAME, gameId, FIELD_OPEN_ROUND, roundId, FIELD_OPEN_TITLE, title)
                 .addOnFailureListener(e -> Log.w(TAG, "라운드 열기 실패", e));
     }
 
-    /** 진행자가 메인으로 나왔다. */
+    /** 진행자가 라운드를 끝냈다. */
     public void closeRound(String code) {
-        room(code).update(FIELD_OPEN_GAME, null, FIELD_OPEN_ROUND, null)
+        room(code).update(FIELD_OPEN_GAME, null, FIELD_OPEN_ROUND, null, FIELD_OPEN_TITLE, null)
                 .addOnFailureListener(e -> Log.w(TAG, "라운드 닫기 실패", e));
     }
 

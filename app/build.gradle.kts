@@ -25,6 +25,12 @@ android {
         release {
             isMinifyEnabled = false
         }
+        // 시연 때 나눠 줄 APK. release와 같아서 개발용 테스트 화면(src/debug)이 들어가지 않는다.
+        // 서명은 이 컴퓨터의 디버그 키를 써서 따로 키스토어가 필요 없다. 빌드: .\gradlew.bat assembleDemo
+        create("demo") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     compileOptions {

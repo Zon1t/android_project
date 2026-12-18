@@ -27,6 +27,7 @@ public final class RoomSession {
     private static final String KEY_MEMBERS = "members";
     private static final String KEY_OPEN_GAME = "openGame";
     private static final String KEY_OPEN_ROUND = "openRound";
+    private static final String KEY_OPEN_TITLE = "openTitle";
 
     private RoomSession() {
     }
@@ -79,6 +80,12 @@ public final class RoomSession {
         return prefs(context).getString(KEY_OPEN_GAME, null);
     }
 
+    /** 진행자가 지금 연 게임의 이름(화면에 보일 글자). 없으면 null. */
+    @Nullable
+    public static String getOpenTitle(Context context) {
+        return prefs(context).getString(KEY_OPEN_TITLE, null);
+    }
+
     /** 진행자가 지금 연 라운드 번호. 열린 라운드가 없으면 0. */
     public static long getOpenRound(Context context) {
         return prefs(context).getLong(KEY_OPEN_ROUND, 0L);
@@ -97,6 +104,7 @@ public final class RoomSession {
                         Collections.singletonList(new RoomMember(uid, name))))
                 .remove(KEY_OPEN_GAME)
                 .remove(KEY_OPEN_ROUND)
+                .remove(KEY_OPEN_TITLE)
                 .apply();
     }
 
@@ -108,22 +116,25 @@ public final class RoomSession {
         prefs(context).edit().putString(KEY_MEMBERS, RoomRosterCodec.encode(members)).apply();
     }
 
-    static void setOpenRound(Context context, @Nullable String gameId, long roundId) {
+    static void setOpenRound(Context context, @Nullable String gameId, long roundId,
+                             @Nullable String title) {
         SharedPreferences.Editor editor = prefs(context).edit();
         if (gameId == null) {
-            editor.remove(KEY_OPEN_GAME).remove(KEY_OPEN_ROUND);
+            editor.remove(KEY_OPEN_GAME).remove(KEY_OPEN_ROUND).remove(KEY_OPEN_TITLE);
         } else {
-            editor.putString(KEY_OPEN_GAME, gameId).putLong(KEY_OPEN_ROUND, roundId);
+            editor.putString(KEY_OPEN_GAME, gameId).putLong(KEY_OPEN_ROUND, roundId)
+                    .putString(KEY_OPEN_TITLE, title);
         }
         editor.apply();
     }
 
     /** 방에서 나간다. 방과 기록은 Firebase에 그대로 남고, 같은 번호로 다시 들어올 수 있다. */
     public static void leave(Context context) {
+        RoomSync.closeRound(context); // 진행자가 나가면 열린 라운드도 끝낸다.
         RoomSync.stop();
         RankingStore.clearRoomCache(context);
         prefs(context).edit().remove(KEY_CODE).remove(KEY_HOST).remove(KEY_MEMBERS)
-                .remove(KEY_OPEN_GAME).remove(KEY_OPEN_ROUND).apply();
+                .remove(KEY_OPEN_GAME).remove(KEY_OPEN_ROUND).remove(KEY_OPEN_TITLE).apply();
     }
 
     private static SharedPreferences prefs(Context context) {
