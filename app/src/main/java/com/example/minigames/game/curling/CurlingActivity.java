@@ -29,6 +29,7 @@ import com.example.minigames.core.ranking.GameRound;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.core.ranking.ReplayConfirm;
 import com.example.minigames.core.ranking.RoundExit;
+import com.example.minigames.core.room.RoomDialogs;
 import com.example.minigames.core.ranking.RoundRank;
 import com.example.minigames.core.ranking.ScoreOrder;
 import com.example.minigames.core.ranking.ScoreRecord;
@@ -177,6 +178,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
     private void loadPlayers() {
         int keep = binding.curlingSpinnerPlayer.getSelectedItemPosition();
         players.clear();
+        // 컬링은 진행자 폰 하나를 스톤으로 쓰므로 방에서도 참가자 전체를 고른다. 참가자 폰은 메인에서 막는다.
         players.addAll(new PlayerStore(this).load().getPlayers());
         List<String> names = new ArrayList<>();
         for (Player p : players) {
@@ -360,6 +362,7 @@ public class CurlingActivity extends AppCompatActivity implements BeaconScanner.
                     }
                 })
                 .show();
+        RoomDialogs.hideRoundCancel(this, quitDialog); // 방의 참가자는 라운드를 취소하지 않는다.
     }
 
     // ---------- 공통 ----------

@@ -52,11 +52,20 @@
         android:layout_marginTop="4dp"
         android:orientation="vertical" />
 
+    <!-- 여러 폰으로 하기. 방에 들어가 있으면 방 번호를 보여준다. -->
+    <Button
+        android:id="@+id/main_btn_room"
+        style="?attr/materialButtonOutlinedStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="16dp" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="20dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="8dp"
         android:layout_marginBottom="16dp"
         android:baselineAligned="false"
         android:orientation="horizontal">

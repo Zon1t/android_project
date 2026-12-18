@@ -6,9 +6,12 @@ import android.content.SharedPreferences;
 import com.example.minigames.core.player.Player;
 import com.example.minigames.core.player.PlayerRoster;
 import com.example.minigames.core.player.PlayerStore;
+import com.example.minigames.core.room.RoomSession;
+import com.example.minigames.core.room.RoomSync;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 게임별 기록을 폰에 저장하고 불러온다. 앱을 껐다 켜도 기록이 남는다.
@@ -24,18 +27,26 @@ import java.util.List;
  * <p>gameId는 게임 패키지 이름을 쓴다 (curling, shuttlerun ...). 게임마다 따로 저장된다.
  *
  * <p>순위표에는 지금 명단에 있는 플레이어만 나온다. 플레이어를 지우면 {@link #removePlayer}로 기록도 지운다.
+ *
+ * <p>여러 폰으로 하는 방에 들어가 있으면 방 전용 파일에 저장한다. 폰 한 대로 한 기록과 섞이지 않는다.
+ * 이때 기록과 취소는 {@link RoomSync}로 Firebase에도 올리고, 다른 폰의 기록은 RoomSync가 이 파일에 채운다.
  */
 public class RankingStore {
 
     private static final String PREFS_NAME = "rankings";
+    private static final String ROOM_PREFS_NAME = "rankings_room";
     private static final String KEY_PREFIX = "game_";
 
+    private final Context context;
+    private final boolean inRoom;
     private final SharedPreferences prefs;
     private final PlayerStore playerStore;
 
     public RankingStore(Context context) {
-        this.prefs = context.getApplicationContext()
-                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        this.context = context.getApplicationContext();
+        this.inRoom = RoomSession.isInRoom(this.context);
+        this.prefs = this.context.getSharedPreferences(
+                inRoom ? ROOM_PREFS_NAME : PREFS_NAME, Context.MODE_PRIVATE);
         this.playerStore = new PlayerStore(context);
     }
 
@@ -54,10 +65,17 @@ public class RankingStore {
      * 게임에서는 직접 부르지 않고 {@link GameRound#record}를 쓴다.
      */
     public void addRecord(String gameId, long roundId, Player player, long value) {
+        if (inRoom && !RoomSession.isHost(context) && RoomSession.getOpenRound(context) != roundId) {
+            return; // 방의 참가자: 진행자가 이미 끝낸 라운드에는 기록하지 않는다.
+        }
         Ranking ranking = load(gameId);
-        ranking.replace(new ScoreRecord(player.getId(), player.getName(), value,
-                System.currentTimeMillis(), roundId));
+        ScoreRecord record = new ScoreRecord(player.getId(), player.getName(), value,
+                System.currentTimeMillis(), roundId);
+        ranking.replace(record);
         save(gameId, ranking);
+        if (inRoom) {
+            RoomSync.pushRecord(context, gameId, record);
+        }
     }
 
     /**
@@ -88,15 +106,55 @@ public class RankingStore {
 
     /** 이 라운드의 기록을 모두 지운다. 라운드 전체 취소에 쓴다. */
     public void removeRound(String gameId, long roundId) {
+        if (inRoom) {
+            RoomSync.cancelRound(context, gameId, roundId); // 지운 결과를 이 파일에도 다시 저장한다.
+            return;
+        }
         Ranking ranking = load(gameId);
         if (ranking.removeRound(roundId)) {
             save(gameId, ranking);
         }
     }
 
-    /** 새 라운드 번호. 게임 화면에 들어온 시각이라 나중 라운드일수록 크다. */
-    long newRoundId() {
-        return System.currentTimeMillis();
+    /**
+     * 새 라운드 번호. 게임 화면에 들어온 시각이라 나중 라운드일수록 크다.
+     * 방에서는 진행자가 번호를 정해 라운드를 열고, 참가자는 진행자가 연 라운드 번호를 함께 쓴다.
+     */
+    long newRoundId(String gameId) {
+        long now = System.currentTimeMillis();
+        if (!inRoom) {
+            return now;
+        }
+        if (RoomSession.isHost(context)) {
+            RoomSync.openRound(context, gameId, now);
+            return now;
+        }
+        if (gameId.equals(RoomSession.getOpenGame(context))) {
+            return RoomSession.getOpenRound(context);
+        }
+        return now; // 메인 화면에서 막으므로 오지 않는다.
+    }
+
+    /** 모든 게임의 기록을 받은 것으로 바꾼다. 방의 기록을 받았을 때 {@link RoomSync}가 부른다. */
+    public void replaceAll(Map<String, List<ScoreRecord>> recordsByGame) {
+        SharedPreferences.Editor editor = prefs.edit();
+        for (String key : prefs.getAll().keySet()) {
+            if (key.startsWith(KEY_PREFIX)) {
+                editor.remove(key);
+            }
+        }
+        for (Map.Entry<String, List<ScoreRecord>> entry : recordsByGame.entrySet()) {
+            Ranking ranking = new Ranking();
+            ranking.restore(entry.getValue());
+            editor.putString(KEY_PREFIX + entry.getKey(), RankingCodec.encode(ranking));
+        }
+        editor.apply();
+    }
+
+    /** 방에서 받아 둔 기록을 지운다. 방에 들어가거나 나갈 때 부른다. */
+    public static void clearRoomCache(Context context) {
+        context.getApplicationContext().getSharedPreferences(ROOM_PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().clear().apply();
     }
 
     // 지금 명단에 있는 사람의 기록만 남기고, 이름은 명단의 지금 이름으로 바꾼다.

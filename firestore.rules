@@ -1,0 +1,35 @@
+// Firestore 보안 규칙. Firebase 콘솔 → Firestore Database → 규칙 탭에 그대로 붙여 넣고 게시한다.
+// 이 파일을 고치면 콘솔에도 다시 붙여 넣어야 적용된다.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isHost(code) {
+      return signedIn()
+        && get(/databases/$(database)/documents/rooms/$(code)).data.hostUid == request.auth.uid;
+    }
+
+    // 방: 로그인한 폰은 누구나 읽고, 만든 사람(진행자)만 바꾼다.
+    match /rooms/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.hostUid == request.auth.uid;
+      allow update, delete: if isHost(code);
+
+      // 참가자: 자기 자신만 등록하고 고친다. 진행자는 모두 관리한다.
+      match /players/{uid} {
+        allow read: if signedIn();
+        allow write: if signedIn() && (request.auth.uid == uid || isHost(code));
+      }
+
+      // 기록: 문서 이름은 "라운드번호_uid". 자기 기록만 쓰고 지운다. 진행자는 대신 기록하고 지울 수 있다.
+      // 지금 열린 게임과 라운드(openGame, openRound)는 방 문서에 있어 진행자만 바꾼다.
+      match /records/{recordId} {
+        allow read: if signedIn();
+        allow create, update: if signedIn()
+          && (request.resource.data.uid == request.auth.uid || isHost(code));
+        allow delete: if signedIn()
+          && (resource.data.uid == request.auth.uid || isHost(code));
+      }
+    }
+  }
+}

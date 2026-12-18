@@ -90,7 +90,7 @@ final class RoundReminder implements Application.ActivityLifecycleCallbacks {
 
     private void notifyRemaining() {
         List<String> names = RoundRemaining.names(
-                new PlayerStore(game).load().getPlayers(), round.getLeaderboard(order));
+                new PlayerStore(game).playablePlayers(), round.getLeaderboard(order));
         if (names.isEmpty()) {
             return;
         }

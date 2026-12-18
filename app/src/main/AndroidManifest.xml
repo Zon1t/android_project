@@ -81,6 +81,16 @@
             android:name=".core.player.PlayerSetupActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- 여러 폰으로 하기: 방 번호, QR, 참가자 목록 -->
+        <activity
+            android:name=".core.room.RoomActivity"
+            android:exported="false" />
+
+        <!-- QR 스캐너를 앱 설치 때 미리 내려받아, 처음 찍을 때 기다리지 않게 한다. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
     </application>
 
 </manifest>

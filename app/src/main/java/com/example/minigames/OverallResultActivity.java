@@ -22,6 +22,8 @@ import com.example.minigames.core.player.PlayerStore;
 import com.example.minigames.core.ranking.OverallScore;
 import com.example.minigames.core.ranking.RankingStore;
 import com.example.minigames.core.ranking.ScoreRecord;
+import com.example.minigames.core.room.RoomSession;
+import com.example.minigames.core.room.RoomSync;
 import com.example.minigames.core.ui.ScreenBars;
 import com.example.minigames.databinding.ActivityOverallResultBinding;
 
@@ -54,6 +56,7 @@ public class OverallResultActivity extends AppCompatActivity {
     private static final int TABLE_MARGIN_DP = 20;
 
     private ActivityOverallResultBinding binding;
+    private final Runnable roomChanged = this::refresh;
     private int highlightId;
 
     /** 종합 순위를 연다. 강조할 사람이 없으면 {@link #open(Context)}를 쓴다. */
@@ -87,6 +90,10 @@ public class OverallResultActivity extends AppCompatActivity {
             // 게임에서 열었으면 라운드 도중이다. 지우면 진행 중인 라운드 기록까지 사라지므로 지우기는 메인에서만 한다.
             binding.overallBtnClear.setVisibility(View.GONE);
         }
+        if (RoomSession.isInRoom(this)) {
+            // 방의 기록은 여러 폰이 함께 쓰는 것이라 한 폰에서 지우지 않는다. 새로 하려면 방을 새로 만든다.
+            binding.overallBtnClear.setVisibility(View.GONE);
+        }
         binding.overallBtnMain.setOnClickListener(v -> finish());
         binding.overallBtnClear.setOnClickListener(v -> confirmClear());
 
@@ -100,7 +107,15 @@ public class OverallResultActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // 방에서는 다른 폰의 기록이 들어올 때마다 표를 다시 그린다.
+        RoomSync.addListener(roomChanged);
         refresh();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        RoomSync.removeListener(roomChanged);
     }
 
     private void refresh() {
