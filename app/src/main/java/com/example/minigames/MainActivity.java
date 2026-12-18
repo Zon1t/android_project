@@ -21,6 +21,7 @@ import com.example.minigames.core.player.PlayerStore;
 import com.example.minigames.core.ranking.RoundExit;
 import com.example.minigames.core.room.RoomEntry;
 import com.example.minigames.core.room.RoomGate;
+import com.example.minigames.core.room.RoomNotifier;
 import com.example.minigames.core.room.RoomSession;
 import com.example.minigames.core.room.RoomSync;
 import com.example.minigames.core.ui.ScreenBars;
@@ -70,6 +71,7 @@ public class MainActivity extends AppCompatActivity {
         binding.mainBtnRoom.setOnClickListener(v -> RoomEntry.open(this));
 
         showGames();
+        RoomNotifier.install(this); // 방에서 앱을 벗어나면 라운드 상태를 알림으로 알린다.
         if (savedInstanceState == null) {
             askNotificationPermission();
         }
@@ -92,8 +94,6 @@ public class MainActivity extends AppCompatActivity {
         RoundExit.dismissReminder(this);
         // 방에 있으면 Firebase와 맞추기 시작한다(이미 하고 있으면 그대로).
         RoomSync.start(this);
-        // 진행자가 메인에 왔으면 게임 라운드가 끝난 것이다. 참가자 폰에도 알린다.
-        RoomSync.closeRound(this);
         RoomSync.addListener(roomChanged);
         showRoomState();
     }
@@ -115,11 +115,11 @@ public class MainActivity extends AppCompatActivity {
         boolean member = roomCode != null && !RoomSession.isHost(this);
         if (roomCode == null) {
             binding.mainBtnRoom.setText(R.string.room_btn_offline);
-        } else if (RoomSession.isHost(this)) {
-            binding.mainBtnRoom.setText(getString(R.string.room_btn_host, roomCode));
         } else if (open != null) {
             binding.mainBtnRoom.setText(getString(R.string.room_btn_open_game,
                     roomCode, getString(open.getTitleRes())));
+        } else if (RoomSession.isHost(this)) {
+            binding.mainBtnRoom.setText(getString(R.string.room_btn_host, roomCode));
         } else {
             binding.mainBtnRoom.setText(getString(R.string.room_btn_in_room, roomCode));
         }
@@ -129,8 +129,24 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // 방의 참가자 폰이면 진행자가 연 게임에만 들어간다. 그 밖에는 바로 들어간다.
+    // 방의 진행자: 지금 라운드의 게임이면 바로 들어가고, 다른 게임이면 새 라운드를 시작할지 묻는다.
+    // 방의 참가자: 진행자가 연 게임에만 들어간다. 폰 한 대: 바로 들어간다.
     private void openGame(GameInfo game) {
+        if (RoomSession.isHost(this) && !game.getId().equals(RoomSession.getOpenGame(this))) {
+            String title = getString(game.getTitleRes());
+            String current = RoomSession.getOpenTitle(this);
+            new AlertDialog.Builder(this)
+                    .setMessage(current == null
+                            ? getString(R.string.room_start_message, title)
+                            : getString(R.string.room_start_replace_message, current, title))
+                    .setPositiveButton(R.string.room_start_ok, (d, which) -> {
+                        RoomSync.startRound(this, game.getId(), title);
+                        startActivity(new Intent(this, game.getActivity()));
+                    })
+                    .setNegativeButton(R.string.room_cancel, null)
+                    .show();
+            return;
+        }
         if (RoomSession.isInRoom(this)) {
             RoomGate.Result gate = RoomGate.check(RoomSession.isHost(this),
                     RoomSession.getOpenGame(this), game.getId(),

@@ -3,18 +3,25 @@ package com.example.minigames.core.room;
 import android.content.Context;
 import android.view.View;
 import android.widget.Button;
+import android.widget.Spinner;
 
 import androidx.appcompat.app.AlertDialog;
 
-/** 방에서 게임 화면의 창을 참가자에 맞게 고친다. */
+/** 방에서 게임 화면의 창과 버튼을 여러 폰 방식에 맞게 고친다. */
 public final class RoomDialogs {
 
     private RoomDialogs() {
     }
 
-    /** 이 폰이 방의 참가자인지. 참가자는 라운드를 끝내거나 취소하지 않는다(진행자가 한다). */
-    public static boolean isMember(Context context) {
-        return RoomSession.isInRoom(context) && !RoomSession.isHost(context);
+    /**
+     * 도전할 사람을 고르지 못하게 한다. 방에서는 각자 자기 폰으로 하므로 목록에 자기 이름 하나만 있고 바꿀 수 없다.
+     * 진행자 폰 하나로 하는 컬링은 부르지 않는다. 목록을 채운({@code setAdapter}) 다음에 부른다.
+     */
+    public static void lockPlayerChoice(Context context, Spinner playerSpinner) {
+        if (RoomSession.isInRoom(context)) {
+            playerSpinner.setEnabled(false);
+            playerSpinner.setBackground(null); // 펼치는 화살표와 테두리를 빼서 고를 수 없다는 것이 보이게 한다.
+        }
     }
 
     /**

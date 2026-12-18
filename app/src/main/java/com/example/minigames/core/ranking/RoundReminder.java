@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat;
 
 import com.example.minigames.R;
 import com.example.minigames.core.player.PlayerStore;
+import com.example.minigames.core.room.RoomSession;
 
 import java.util.HashSet;
 import java.util.List;
@@ -89,6 +90,9 @@ final class RoundReminder implements Application.ActivityLifecycleCallbacks {
     }
 
     private void notifyRemaining() {
+        if (RoomSession.isInRoom(game)) {
+            return; // 방에서는 RoomNotifier가 방 상태로 알린다.
+        }
         List<String> names = RoundRemaining.names(
                 new PlayerStore(game).playablePlayers(), round.getLeaderboard(order));
         if (names.isEmpty()) {

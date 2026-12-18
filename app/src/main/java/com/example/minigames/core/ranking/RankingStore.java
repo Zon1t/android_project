@@ -65,8 +65,8 @@ public class RankingStore {
      * 게임에서는 직접 부르지 않고 {@link GameRound#record}를 쓴다.
      */
     public void addRecord(String gameId, long roundId, Player player, long value) {
-        if (inRoom && !RoomSession.isHost(context) && RoomSession.getOpenRound(context) != roundId) {
-            return; // 방의 참가자: 진행자가 이미 끝낸 라운드에는 기록하지 않는다.
+        if (inRoom && RoomSession.getOpenRound(context) != roundId) {
+            return; // 방에서는 이미 끝난 라운드에 기록하지 않는다.
         }
         Ranking ranking = load(gameId);
         ScoreRecord record = new ScoreRecord(player.getId(), player.getName(), value,
@@ -118,15 +118,11 @@ public class RankingStore {
 
     /**
      * 새 라운드 번호. 게임 화면에 들어온 시각이라 나중 라운드일수록 크다.
-     * 방에서는 진행자가 번호를 정해 라운드를 열고, 참가자는 진행자가 연 라운드 번호를 함께 쓴다.
+     * 방에서는 진행자가 메인에서 시작한 라운드 번호를 진행자와 참가자가 함께 쓴다({@link RoomSync#startRound}).
      */
     long newRoundId(String gameId) {
         long now = System.currentTimeMillis();
         if (!inRoom) {
-            return now;
-        }
-        if (RoomSession.isHost(context)) {
-            RoomSync.openRound(context, gameId, now);
             return now;
         }
         if (gameId.equals(RoomSession.getOpenGame(context))) {

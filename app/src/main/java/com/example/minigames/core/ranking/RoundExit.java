@@ -11,8 +11,6 @@ import androidx.lifecycle.LifecycleOwner;
 
 import com.example.minigames.R;
 import com.example.minigames.databinding.DialogRoundResultBinding;
-import com.example.minigames.core.player.PlayerStore;
-import com.example.minigames.core.room.RoomDialogs;
 import com.example.minigames.core.room.RoomSession;
 import com.example.minigames.core.room.RoomSync;
 import com.example.minigames.databinding.RowRoundResultBinding;
@@ -38,12 +36,8 @@ import java.util.function.LongFunction;
  *
  * <p>라운드를 끝내지 않고 앱을 벗어나면 {@link RoundReminder}가 아직 안 한 사람을 알림으로 알려준다.
  *
- * <p>여러 폰으로 하는 방에서는:
- * <ul>
- *   <li>진행자: 끝낼지 물을 때 아직 안 한 사람을 함께 보여준다. 끝내면 참가자 폰에도 라운드가 끝난다</li>
- *   <li>참가자: 라운드를 끝내지 않고 자기 폰만 메인으로 나간다. 진행자가 라운드를 끝내면
- *       알림 창을 띄우고 메인으로 돌아간다</li>
- * </ul>
+ * <p>여러 폰으로 하는 방에서는 진행자도 참가자도 라운드를 끝내지 않고 자기 폰만 메인으로 나간다.
+ * 라운드는 진행자가 방 화면의 라운드 관리에서 끝낸다. 라운드가 끝나면 게임 화면에 알림 창을 띄우고 메인으로 돌아간다.
  */
 public final class RoundExit {
 
@@ -64,7 +58,7 @@ public final class RoundExit {
         this.order = order;
         this.valueText = valueText;
         RoundReminder.start(activity, round, order);
-        if (RoomDialogs.isMember(activity)) {
+        if (RoomSession.isInRoom(activity)) {
             watchRoundEnd();
         }
         activity.getOnBackPressedDispatcher().addCallback(activity, new OnBackPressedCallback(true) {
@@ -85,31 +79,24 @@ public final class RoundExit {
         if (isShowing()) {
             return; // 버튼을 빠르게 두 번 눌러도 창은 하나만 띄운다.
         }
-        boolean member = RoomDialogs.isMember(activity);
+        if (RoomSession.isInRoom(activity)) {
+            // 방: 라운드는 그대로 두고 이 폰만 메인으로 간다. 결과는 종합 순위와 방 화면에서 본다.
+            dialog = new AlertDialog.Builder(activity)
+                    .setMessage(RoomSession.isHost(activity)
+                            ? R.string.room_exit_host_message : R.string.room_exit_member_message)
+                    .setPositiveButton(R.string.room_exit_member_ok, (d, which) -> activity.finish())
+                    .setNegativeButton(R.string.ranking_exit_cancel, null)
+                    .show();
+            return;
+        }
         dialog = new AlertDialog.Builder(activity)
-                .setMessage(member ? activity.getString(R.string.room_exit_member_message) : exitMessage())
-                .setPositiveButton(member ? R.string.room_exit_member_ok : R.string.ranking_exit_ok,
-                        (d, which) -> showResult())
+                .setMessage(R.string.ranking_exit_message)
+                .setPositiveButton(R.string.ranking_exit_ok, (d, which) -> showResult())
                 .setNegativeButton(R.string.ranking_exit_cancel, null)
                 .show();
     }
 
-    // 방의 진행자에게는 아직 안 한 사람을 함께 보여준다. 끝내면 그 사람들은 이번 라운드를 할 수 없다.
-    private String exitMessage() {
-        String message = activity.getString(R.string.ranking_exit_message);
-        if (!RoomSession.isHost(activity)) {
-            return message;
-        }
-        List<String> remaining = RoundRemaining.names(
-                new PlayerStore(activity).load().getPlayers(), round.getLeaderboard(order)); // 방 참가자 전체
-        if (remaining.isEmpty()) {
-            return message;
-        }
-        return message + "\n\n" + activity.getString(R.string.room_exit_remaining,
-                String.join(", ", remaining));
-    }
-
-    // 참가자 폰: 진행자가 이 라운드를 끝내면 알리고 메인으로 돌아간다. 화면이 보일 때만 확인한다.
+    // 방: 진행자가 이 라운드를 끝내면 알리고 메인으로 돌아간다. 화면이 보일 때만 확인한다.
     private void watchRoundEnd() {
         Runnable check = () -> {
             boolean ended = RoomSession.getOpenRound(activity) != round.getRoundId();

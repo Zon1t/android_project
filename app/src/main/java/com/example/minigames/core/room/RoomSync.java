@@ -64,8 +64,8 @@ public final class RoomSync {
                 RoomSession.setUid(app, uid);
                 // 하나라도 끊기면 모두 끊고 잠시 뒤 다시 잇는다. 예: 보안 규칙을 고치기 전에 연결했을 때
                 Runnable onError = () -> retryLater(app);
-                registrations.add(repo.listenRoom(code, (game, round) -> {
-                    RoomSession.setOpenRound(app, game, round);
+                registrations.add(repo.listenRoom(code, (game, round, title) -> {
+                    RoomSession.setOpenRound(app, game, round, title);
                     notifyChanged();
                 }, onError));
                 registrations.add(repo.listenMembers(code, members -> {
@@ -97,6 +97,7 @@ public final class RoomSync {
     /** 받기를 멈춘다. 방을 나갈 때 부른다. */
     public static void stop() {
         handler.removeCallbacksAndMessages(null);
+        RoomNotifier.cancel();
         for (ListenerRegistration r : registrations) {
             r.remove();
         }
@@ -114,24 +115,32 @@ public final class RoomSync {
         listeners.remove(listener);
     }
 
-    /** 진행자가 게임 화면에 들어왔다. 이 게임의 라운드를 연다. */
-    public static void openRound(Context context, String gameId, long roundId) {
+    /**
+     * 진행자가 메인에서 게임을 골라 새 라운드를 시작한다. 열려 있던 라운드는 끝난다.
+     * 라운드는 진행자가 끝낼 때까지 열려 있어서, 진행자는 게임 화면과 메인을 오가도 된다.
+     *
+     * @param title 화면에 보일 게임 이름. 방 화면과 참가자 폰이 쓴다
+     */
+    public static void startRound(Context context, String gameId, String title) {
         String code = codeIfReady(context);
-        if (code == null) {
+        if (code == null || !RoomSession.isHost(context)) {
             return;
         }
-        RoomSession.setOpenRound(context, gameId, roundId);
-        new RoomRepository().openRound(code, gameId, roundId);
+        long roundId = System.currentTimeMillis(); // 시작한 시각이라 나중 라운드일수록 크다.
+        RoomSession.setOpenRound(context, gameId, roundId, title);
+        new RoomRepository().openRound(code, gameId, roundId, title);
+        notifyChanged();
     }
 
-    /** 진행자가 메인으로 나왔다. 열린 라운드를 닫는다. 참가자는 아무 일도 하지 않는다. */
+    /** 진행자가 라운드를 끝낸다. 참가자 폰의 게임 화면도 닫힌다. 참가자는 아무 일도 하지 않는다. */
     public static void closeRound(Context context) {
         String code = codeIfReady(context);
         if (code == null || !RoomSession.isHost(context) || RoomSession.getOpenGame(context) == null) {
             return;
         }
-        RoomSession.setOpenRound(context, null, 0L);
+        RoomSession.setOpenRound(context, null, 0L, null);
         new RoomRepository().closeRound(code);
+        notifyChanged();
     }
 
     /** 이 폰에서 세운 기록을 올린다. 진행자가 다른 참가자 대신 기록한 것도 그 사람의 기록으로 올린다. */
@@ -206,6 +215,7 @@ public final class RoomSync {
     }
 
     private static void notifyChanged() {
+        RoomNotifier.update(); // 앱 밖에 있으면 알림 내용도 바꾼다.
         for (Runnable listener : new ArrayList<>(listeners)) {
             listener.run();
         }

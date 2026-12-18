@@ -236,6 +236,7 @@ public class ShuttleRunActivity extends AppCompatActivity {
                 new ArrayAdapter<>(this, R.layout.item_player_spinner, names);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         binding.shuttlerunSpinnerPlayer.setAdapter(adapter);
+        RoomDialogs.lockPlayerChoice(this, binding.shuttlerunSpinnerPlayer); // 방에서는 자기만, 바꿀 수 없다.
         if (keep >= 0 && keep < players.size()) {
             binding.shuttlerunSpinnerPlayer.setSelection(keep);
         }
