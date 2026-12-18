@@ -18,6 +18,8 @@ import androidx.core.view.WindowInsetsCompat;
 import com.example.minigames.core.player.PlayerSetupActivity;
 import com.example.minigames.core.player.PlayerStore;
 import com.example.minigames.core.ranking.RoundExit;
+import com.example.minigames.core.room.RoomEntry;
+import com.example.minigames.core.room.RoomSession;
 import com.example.minigames.core.ui.ScreenBars;
 import com.example.minigames.databinding.ActivityMainBinding;
 import com.example.minigames.databinding.ItemMainGameBinding;
@@ -51,6 +53,7 @@ public class MainActivity extends AppCompatActivity {
         binding.mainBtnPlayers.setOnClickListener(
                 v -> startActivity(new Intent(this, PlayerSetupActivity.class)));
         binding.mainBtnOverall.setOnClickListener(v -> OverallResultActivity.open(this));
+        binding.mainBtnRoom.setOnClickListener(v -> RoomEntry.open(this));
 
         showGames();
         if (savedInstanceState == null) {
@@ -76,6 +79,10 @@ public class MainActivity extends AppCompatActivity {
         // 등록 화면에서 돌아오면 인원 수가 바뀌었을 수 있으니 매번 다시 읽는다.
         int count = new PlayerStore(this).load().size();
         binding.mainBtnPlayers.setText(getString(R.string.main_btn_players, count));
+        // 방 화면에서 나갔을 수 있으니 매번 다시 읽는다.
+        String roomCode = RoomSession.getCode(this);
+        binding.mainBtnRoom.setText(roomCode == null
+                ? getString(R.string.room_btn_offline) : getString(R.string.room_btn_in_room, roomCode));
     }
 
     // GameCatalog의 게임마다 한 줄씩 만든다. 게임이 없으면 안내 문구를 보여준다.

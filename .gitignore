@@ -15,5 +15,6 @@ CLAUDE.local.md
 .claude/settings.local.json
 
 # 키
+app/google-services.json
 *.jks
 *.keystore

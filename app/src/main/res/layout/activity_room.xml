@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 방 화면. 위는 방 번호와 QR, 가운데는 참가자 목록, 아래는 버튼. 상태 바 여백은 코드에서 준다. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/room_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context=".core.room.RoomActivity">
+
+    <com.example.minigames.core.ui.GridPanel
+        android:id="@+id/room_panel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="16dp"
+            android:paddingBottom="24dp">
+
+            <TextView
+                android:id="@+id/room_text_role"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/app_white"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/room_text_code"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/app_white"
+                android:textSize="40sp"
+                android:textStyle="bold" />
+
+            <!-- QR은 흰 바탕이 있어야 잘 찍힌다. -->
+            <ImageView
+                android:id="@+id/room_image_qr"
+                android:layout_width="200dp"
+                android:layout_height="200dp"
+                android:layout_marginTop="12dp"
+                android:background="@color/app_white"
+                android:contentDescription="@string/room_qr_description"
+                android:padding="8dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:text="@string/room_invite"
+                android:textColor="@color/app_white"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </com.example.minigames.core.ui.GridPanel>
+
+    <TextView
+        android:id="@+id/room_text_count"
+        style="@style/App.Text"
+        android:layout_marginHorizontal="22dp"
+        android:layout_marginTop="16dp"
+        android:textStyle="bold" />
+
+    <ListView
+        android:id="@+id/room_list_members"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginHorizontal="12dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="16dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/room_btn_main"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
+            android:layout_weight="1"
+            android:text="@string/room_btn_main" />
+
+        <Button
+            android:id="@+id/room_btn_leave"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/room_btn_leave" />
+    </LinearLayout>
+</LinearLayout>
